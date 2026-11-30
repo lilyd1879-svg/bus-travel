@@ -1,0 +1,715 @@
+import { calculateDistanceKm } from '../utils/geoUtils.js';
+import { BusRouteAutoUpdater } from '../services/busRouteAutoUpdater.js';
+
+// 대한민국 전국 시내버스/농어촌버스 정류장 종합 데이터베이스 (전국 17개 시도 세부 버스정류장)
+export const BUS_STOPS = [
+  // === 1. 수도권 (서울 / 경기 / 인천 / 공항 / 구리) ===
+  { id: "STOP_SEOUL_01", name: "서울역 (버스환승센터)", city: "서울특별시 중구", region: "수도권", lat: 37.5559, lng: 126.9723, isHub: true, desc: "전국 시내버스 일주 출발 1위 거점" },
+  { id: "STOP_SEOUL_02", name: "강남역 버스정류장", city: "서울특별시 강남구", region: "수도권", lat: 37.4979, lng: 127.0276, isHub: true, desc: "경기 남부/동부 광역 및 시내버스 연계 정류장" },
+  { id: "STOP_SEOUL_03", name: "청량리역 환승센터", city: "서울특별시 동대문구", region: "수도권", lat: 37.5802, lng: 127.0468, isHub: true, desc: "경기 동북부(구리, 남양주, 가평) 시내버스 환승 거점" },
+  { id: "STOP_SEOUL_04", name: "사당역 버스정류장", city: "서울특별시 동작구", region: "수도권", lat: 37.4765, lng: 126.9816, isHub: true, desc: "과천, 안양, 수원, 화성행 광역시내버스 터미널" },
+  { id: "STOP_SEOUL_JAMSIL_STADIUM", name: "종합운동장역.잠실야구장 버스정류장", city: "서울특별시 송파구 잠실동", region: "수도권", lat: 37.5109, lng: 127.0736, isHub: false, desc: "잠실 종합운동장 나들목 및 잠실야구장 바로 앞 정류장" },
+  { id: "STOP_SEOUL_JAMSIL", name: "잠실역.신천동 버스정류장", city: "서울특별시 송파구 신천동", region: "수도권", lat: 37.5133, lng: 127.1001, isHub: false, desc: "잠실 롯데월드타워 및 송파구 버스 환승 거점" },
+  { id: "STOP_SEOUL_SAMSEONG", name: "삼성역.무역센터 버스정류장", city: "서울특별시 강남구 삼성동", region: "수도권", lat: 37.5088, lng: 127.0632, isHub: false, desc: "코엑스 및 봉은사로 시내버스 정류장" },
+  { id: "STOP_INCHEON_AIRPORT_T2", name: "인천공항T2 버스정류장", city: "인천광역시 중구 운서동", region: "수도권", lat: 37.4687, lng: 126.4339, isHub: false, desc: "인천국제공항 제2여객터미널 고가도로 및 시내/좌석버스 승차장" },
+  { id: "STOP_INCHEON_AIRPORT_T1", name: "인천공항T1 버스정류장", city: "인천광역시 중구 운서동", region: "수도권", lat: 37.4491, lng: 126.4514, isHub: false, desc: "인천국제공항 제1여객터미널 시내버스 승차장" },
+  { id: "STOP_SIHEUNG_01", name: "시흥사거리 버스정류장", city: "서울특별시 금천구 시흥동", region: "수도권", lat: 37.4532, lng: 126.9038, isHub: true, desc: "서울 올빼미 N75번 종점 및 경기 안양/수원 연계 정류장" },
+  { id: "STOP_INCHEON_01", name: "인천터미널역 버스정류장", city: "인천광역시 미추홀구", region: "수도권", lat: 37.4412, lng: 126.7011, isHub: true, desc: "인천 시내 및 부천, 시흥 연계 정류장" },
+  { id: "STOP_GYEONGGI_01", name: "안양역 버스정류장", city: "안양시 만안구", region: "수도권", lat: 37.4027, lng: 126.9224, isHub: true, desc: "서울 150번 및 경기 900번 시내버스 환승역" },
+  { id: "STOP_GYEONGGI_02", name: "수원역 (AK플라자)", city: "수원시 팔달구", region: "수도권", lat: 37.2656, lng: 127.0000, isHub: true, desc: "경기 남부 최고의 교통 허브. 평택, 용인, 화성 연계" },
+  { id: "STOP_GYEONGGI_03", name: "오산역 환승센터", city: "오산시", region: "수도권", lat: 37.1459, lng: 127.0667, isHub: true, desc: "수원과 평택, 화성 동탄을 잇는 시내버스 중간 요충지" },
+  { id: "STOP_GYEONGGI_04", name: "평택역 (AK플라자)", city: "평택시", region: "수도권", lat: 36.9907, lng: 127.0854, isHub: true, desc: "수도권 시내버스의 최남단 핵심 거점. 충남 성환/천안 연계" },
+  { id: "STOP_GYEONGGI_05", name: "화성 동탄역 버스정류장", city: "화성시 동탄동", region: "수도권", lat: 37.1995, lng: 127.0965, isHub: true, desc: "화성 동탄신도시 시내버스 환승 거점" },
+  { id: "STOP_GYEONGGI_GURI", name: "구리역.돌다리 버스정류장", city: "경기도 구리시 인창동/안골로", region: "수도권", lat: 37.6033, lng: 127.1438, isHub: false, desc: "구리시 안골로, 돌다리시장 및 청량리/남양주 시내버스 거점" },
+  { id: "STOP_GYEONGGI_NAMYANGJU", name: "남양주시청.금곡역 버스정류장", city: "경기도 남양주시 금곡동", region: "수도권", lat: 37.6358, lng: 127.2062, isHub: false, desc: "남양주시 시내버스 및 가평/춘천 연계 정류장" },
+
+  // === 2. 충청권 (충남 / 충북 / 대전 / 세종 / 공주 / 청주 / 충주) ===
+  { id: "STOP_CHUNGNAM_01", name: "성환버스터미널", city: "천안시 성환읍", region: "충청권", lat: 36.9168, lng: 127.1325, isHub: true, desc: "수도권(평택)과 충청권(천안) 시내버스가 만나는 역사적 접점" },
+  { id: "STOP_CHUNGNAM_02", name: "천안역 (동부광장)", city: "천안시 동남구", region: "충청권", lat: 36.8097, lng: 127.1462, isHub: true, desc: "충남 교통의 요충지. 공주, 아산, 전의/세종 시내버스 이동" },
+  { id: "STOP_CHUNGNAM_GANGGYEONG", name: "강경버스터미널", city: "충남 논산시 강경읍", region: "충청권", lat: 36.1554, lng: 127.0142, isHub: true, desc: "대전/논산 시내버스와 익산 시내버스(39번/3330D번) 환승 필수 접점" },
+  { id: "STOP_CHUNGNAM_03", name: "전의역 정류장", city: "세종특별자치시 전의면", region: "충청권", lat: 36.6853, lng: 127.2008, isHub: true, desc: "천안시내버스(700번)와 세종시내버스(801번) 환승 필수 거점" },
+  { id: "STOP_CHUNGNAM_04", name: "공주 종합버스터미널 앞 버스정류장", city: "공주시 신관동", region: "충청권", lat: 36.4623, lng: 127.1264, isHub: true, desc: "백제 문화 거점 및 세종/천안/대전 시내버스 교차점" },
+  { id: "STOP_SEJONG_01", name: "조치원역 버스정류장", city: "세종특별자치시 조치원읍", region: "충청권", lat: 36.6014, lng: 127.2965, isHub: true, desc: "세종시, 청주시, 대전시 시내버스 삼각 교차점" },
+  { id: "STOP_SEJONG_02", name: "세종고속시외버스터미널 (시내버스)", city: "세종특별자치시 대평동", region: "충청권", lat: 36.4712, lng: 127.2571, isHub: true, desc: "세종시청, 보람동, 아름동 시내버스 및 BRT 중심 거점" },
+  { id: "STOP_SEJONG_03", name: "세종충남대학교병원 버스정류장", city: "세종특별자치시 도담동", region: "충청권", lat: 36.5165, lng: 127.2608, isHub: true, desc: "세종충남대병원 헬스케어센터 및 보듬7로 시내버스 정류장" },
+  { id: "STOP_SEJONG_SUMOK", name: "국립세종수목원 / 세종호수공원 버스정류장", city: "세종특별자치시 수목원로", region: "충청권", lat: 36.4950, lng: 127.2800, isHub: false, desc: "국립세종수목원 정문 및 세종호수공원 수목원로 정류장" },
+  { id: "STOP_SEJONG_GOVERNMENT", name: "정부세종청사 버스정류장", city: "세종특별자치시 어진동", region: "충청권", lat: 36.5042, lng: 127.2612, isHub: false, desc: "정부세종청사 중앙동 및 시내버스 환승장" },
+  { id: "STOP_DAEJEON_01", name: "대전역 동광장", city: "대전광역시 동구", region: "충청권", lat: 36.3323, lng: 127.4342, isHub: true, desc: "대전 시내버스의 중심. 옥천(607번), 공주, 세종 BRT 탑승" },
+  { id: "STOP_DAEJEON_02", name: "대전 유성온천역 버스정류장", city: "대전광역시 유성구", region: "충청권", lat: 36.3538, lng: 127.3415, isHub: true, desc: "세종, 공주, 논산 방면 대전 서부 시내버스 거점" },
+  { id: "STOP_CHUNGBUK_01", name: "옥천 시내버스종점", city: "충북 옥천군", region: "충청권", lat: 36.3015, lng: 127.5681, isHub: true, desc: "대전 607번 내리는 곳 및 영동 시내버스 환승 정류장" },
+  { id: "STOP_CHUNGBUK_02", name: "영동역 버스정류장", city: "충북 영동군", region: "충청권", lat: 36.1751, lng: 127.7772, isHub: true, desc: "충북 영동군과 경북 김천시 도경계(추풍령)로 향하는 시내버스" },
+  { id: "STOP_CHUNGBUK_03", name: "추풍령 시내버스정류장", city: "충북 영동군 추풍령면", region: "충청권", lat: 36.2163, lng: 127.9942, isHub: true, desc: "충청북도와 경상북도의 경계! 시내버스 전국일주 거점" },
+  { id: "STOP_CHUNGBUK_04", name: "충주시외버스터미널 앞 정류장", city: "충주시 칠금동", region: "충청권", lat: 36.9804, lng: 127.9142, isHub: true, desc: "중원 문화 거점 및 원주, 제천, 음성 연계 시내버스 정류장" },
+  { id: "STOP_CHUNGBUK_05", name: "청주 오송역 / 청주공항 환승센터", city: "청주시 흥덕구 오송읍", region: "충청권", lat: 36.6348, lng: 127.2858, isHub: true, desc: "청주 747번 및 세종 B1/B2/B3/B4 BRT 핵심 기점" },
+
+  // === 3. 강원권 (강원특별자치도 - 춘천, 홍천, 원주, 강릉) ===
+  { id: "STOP_GANGWON_01", name: "춘천역 환승정류장", city: "춘천시", region: "강원권", lat: 37.8848, lng: 127.7169, isHub: true, desc: "가평/청평 시내버스 연계 춘천 중심 정류장" },
+  { id: "STOP_GANGWON_02", name: "홍천터미널 앞 (시내버스)", city: "홍천군", region: "강원권", lat: 37.6892, lng: 127.8821, isHub: true, desc: "양평/용문에서 홍천, 인제 방면 농어촌버스" },
+  { id: "STOP_GANGWON_03", name: "원주시외버스터미널 앞 정류장", city: "원주시 단계동", region: "강원권", lat: 37.3441, lng: 127.9304, isHub: true, desc: "강원 남부 시내버스 허브 (제천, 충주, 횡성, 춘천 연계)" },
+  { id: "STOP_GANGWON_04", name: "강릉역 버스정류장", city: "강릉시", region: "강원권", lat: 37.7638, lng: 128.8996, isHub: true, desc: "서울-강릉 시내버스 일주 최종 도달지!" },
+
+  // === 4. 영남권 (경북 / 경남 / 대구 / 울산 / 부산 / 포항 / 창원 / 진주) ===
+  { id: "STOP_GYEONGBUK_01", name: "김천역 버스정류장", city: "김천시", region: "영남권", lat: 36.1241, lng: 128.1189, isHub: true, desc: "추풍령 시내버스 11-6번(추풍11-6) 경유지. 구미행 555번 환승" },
+  { id: "STOP_GYEONGBUK_02", name: "구미역 버스정류장", city: "구미시", region: "영남권", lat: 36.1284, lng: 128.3312, isHub: true, desc: "김천-구미 555번 및 왜관/대구 방면 111번 시내버스 환승" },
+  { id: "STOP_GYEONGBUK_03", name: "왜관북부정류장", city: "칠곡군 왜관읍", region: "영남권", lat: 35.9924, lng: 128.3995, isHub: true, desc: "구미 시내버스와 대구 진입 칠곡 250번 버스의 환승장" },
+  { id: "STOP_DAEGU_01", name: "대구 북부정류장 (태전역)", city: "대구광역시 북구", region: "영남권", lat: 35.9189, lng: 128.5492, isHub: true, desc: "칠곡250번 하차 및 대구시내버스 708/55번 환승" },
+  { id: "STOP_DAEGU_02", name: "대구 동대구역 복합환승센터", city: "대구광역시 동구", region: "영남권", lat: 35.8778, lng: 128.6285, isHub: true, desc: "영천(55번/555번), 경산, 하양 방면 시내버스 탑승" },
+  { id: "STOP_GYEONGBUK_04", name: "영천 시외버스터미널 앞", city: "영천시", region: "영남권", lat: 35.9678, lng: 128.9351, isHub: true, desc: "대구 555번 완착 및 경주 아화 방면 영천 753번 시내버스 탑승" },
+  { id: "STOP_GYEONGBUK_05", name: "경주 아화 버스정류장", city: "경주시 서면", region: "영남권", lat: 35.9067, lng: 129.0723, isHub: true, desc: "영천시내버스(753번)와 경주시내버스(300번·303번)의 연결 고리" },
+  { id: "STOP_GYEONGBUK_06", name: "경주고속버스터미널 앞 정류장", city: "경주시", region: "영남권", lat: 35.8392, lng: 129.2045, isHub: true, desc: "경주시내버스 500번/506번 탑승하여 울산 언양으로 이동" },
+  { id: "STOP_GYEONGBUK_07", name: "포항 시외버스터미널 앞 버스정류장", city: "포항시 남구", region: "영남권", lat: 36.0124, lng: 129.3512, isHub: true, desc: "동해안 해안선 시내버스(포항 5000번) 및 경주 안강행(포항 600번) 거점" },
+  { id: "STOP_ULSAN_01", name: "언양임시공용버스터미널 (시내버스)", city: "울산광역시 울주군", region: "영남권", lat: 35.5684, lng: 129.1235, isHub: true, desc: "경주 500번 하차 후 울산 직행좌석 1713/1127/2100번 환승장" },
+  { id: "STOP_BUSAN_01", name: "부산 노포역 (종합버스터미널 시내버스)", city: "부산광역시 금정구", region: "영남권", lat: 35.2847, lng: 129.0954, isHub: true, desc: "울산/양산 시내버스가 부산으로 들어오는 관문" },
+  { id: "STOP_BUSAN_02", name: "부산역 (시내버스 환승센터)", city: "부산광역시 동구", region: "영남권", lat: 35.1152, lng: 129.0422, isHub: true, desc: "서울-부산 시내버스 일주 최후의 도달지점!" },
+  { id: "STOP_GYEONGNAM_01", name: "창원 종합버스터미널 앞 정류장", city: "창원시 의창구", region: "영남권", lat: 35.2361, lng: 128.6558, isHub: true, desc: "경남 시내버스 중심 및 김해(97/98번)/창원 100·108번 연계" },
+  { id: "STOP_GYEONGNAM_02", name: "진주시외버스터미널 앞 정류장", city: "진주시 장대동", region: "영남권", lat: 35.1872, lng: 128.0881, isHub: true, desc: "서부경남 시내버스 중심 및 의령(888번)/고성(390번)/지리산 연계" },
+
+  // === 5. 호남권 (전북 / 전남 / 광주 / 정읍 / 순천 / 목포) ===
+  { id: "STOP_JEONBUK_01", name: "익산역 버스정류장", city: "익산시", region: "호남권", lat: 35.9404, lng: 126.9545, isHub: true, desc: "충남 논산/강경(익산 39번)에서 전북으로 들어오는 시내버스 접점" },
+  { id: "STOP_JEONBUK_02", name: "전주시외버스터미널 앞 (시내버스)", city: "전주시 덕진구", region: "호남권", lat: 35.8341, lng: 127.1332, isHub: true, desc: "전주 한옥마을, 원평/정읍(644번), 삼례(1001번) 시내버스 연계" },
+  { id: "STOP_JEONBUK_03", name: "정읍역 버스정류장", city: "정읍시 연지동", region: "호남권", lat: 35.5756, lng: 126.8524, isHub: true, desc: "원평(241번) 및 복흥·쌍치 경유 순창행 농어촌버스 거점" },
+  { id: "STOP_JEONNAM_01", name: "장성버스터미널 앞 정류장", city: "전남 장성군 장성읍", region: "호남권", lat: 35.3018, lng: 126.7848, isHub: true, desc: "장성 100번(광주 양동시장·롯데백화점 방면) 시내·농어촌버스 기점" },
+  { id: "STOP_GWANGJU_01", name: "광주 유스퀘어 (종합버스터미널 시내버스)", city: "광주광역시 서구", region: "호남권", lat: 35.1601, lng: 126.8793, isHub: true, desc: "호남권 최고 시내버스 교통 허브" },
+  { id: "STOP_JEONNAM_02", name: "목포역 버스정류장", city: "목포시", region: "호남권", lat: 34.7912, lng: 126.3881, isHub: true, desc: "전남 서남권 시내버스 최종 목적지" },
+  { id: "STOP_JEONNAM_03", name: "순천역 버스정류장", city: "순천시 덕암동", region: "호남권", lat: 34.9458, lng: 127.5032, isHub: true, desc: "여수, 광양, 남원 연계 동전남 시내버스 중심 정류장" },
+
+  // === 6. 제주특별자치도 ===
+  { id: "STOP_JEJU_01", name: "제주국제공항 (시내버스 환승)", city: "제주시", region: "제주도", lat: 33.5068, lng: 126.4929, isHub: true, desc: "제주 전역 시내버스 & 급행버스 시작점" },
+  { id: "STOP_JEJU_02", name: "서귀포 버스터미널", city: "서귀포시", region: "제주도", lat: 33.2491, lng: 126.5098, isHub: true, desc: "제주 남부 시내버스 중심 정류장" },
+
+  // === 7. 강원 동해안/산간권 (태백·삼척·동해·강릉·속초·고성·인제·양양) ===
+  { id: "STOP_GANGWON_TAEBAEK", name: "태백시외버스터미널 앞 정류장", city: "태백시", region: "강원권", lat: 37.1698, lng: 128.9854, isHub: true, desc: "태백 시내버스 중심. 삼척·정선·영월 연계" },
+  { id: "STOP_GANGWON_SAMCHEOK", name: "삼척종합버스터미널 앞 정류장", city: "삼척시", region: "강원권", lat: 37.4512, lng: 129.1649, isHub: true, desc: "동해안 시내버스 및 태백·동해 연계" },
+  { id: "STOP_GANGWON_DONGHAE", name: "동해시외버스터미널 앞 정류장", city: "동해시", region: "강원권", lat: 37.5213, lng: 129.1148, isHub: true, desc: "강릉·삼척 방면 시내버스 연결 거점" },
+  { id: "STOP_GANGWON_JEONGSEON", name: "정선공용버스터미널 앞", city: "정선군", region: "강원권", lat: 37.3808, lng: 128.6608, isHub: true, desc: "정선군 시내버스 중심. 영월·태백 연계" },
+  { id: "STOP_GANGWON_YEONGWOL", name: "영월버스터미널 앞 정류장", city: "영월군", region: "강원권", lat: 37.1837, lng: 128.4615, isHub: true, desc: "제천·충주·정선 방면 농어촌버스 허브" },
+  { id: "STOP_GANGWON_INJE", name: "인제버스터미널 앞 정류장", city: "인제군", region: "강원권", lat: 38.0690, lng: 128.1707, isHub: true, desc: "춘천·속초·양양 연계 산간 버스 거점" },
+  { id: "STOP_GANGWON_YANGYANG", name: "양양버스터미널 앞 정류장", city: "양양군", region: "강원권", lat: 38.0777, lng: 128.6192, isHub: true, desc: "속초·강릉·인제 방면 동해안 연계" },
+  { id: "STOP_GANGWON_SOKCHO", name: "속초종합버스터미널 앞", city: "속초시", region: "강원권", lat: 38.2040, lng: 128.5915, isHub: true, desc: "고성·양양·인제 연계 동해안 북단 허브" },
+  { id: "STOP_GANGWON_GOSEONG", name: "고성버스터미널 앞", city: "고성군 (강원)", region: "강원권", lat: 38.3802, lng: 128.4675, isHub: true, desc: "속초 북방 및 통일전망대 방면 농어촌버스" },
+
+  // === 8. 경북 내륙권 (안동·영주·봉화·청송·영양·영덕·의성·군위) ===
+  { id: "STOP_GYEONGBUK_ANDONG", name: "안동버스터미널 앞 정류장", city: "안동시", region: "영남권", lat: 36.5683, lng: 128.7293, isHub: true, desc: "경북 북부 시내버스 핵심 허브. 영주·의성·청송 연계" },
+  { id: "STOP_GYEONGBUK_YEONGJU", name: "영주시외버스터미널 앞 정류장", city: "영주시", region: "영남권", lat: 36.8047, lng: 128.6238, isHub: true, desc: "봉화·안동·단양 연계 경북 서북부 허브" },
+  { id: "STOP_GYEONGBUK_BONGHWA", name: "봉화버스터미널 앞 정류장", city: "봉화군", region: "영남권", lat: 36.8934, lng: 128.7327, isHub: true, desc: "영주·태백·울진 연계 농어촌버스" },
+  { id: "STOP_GYEONGBUK_CHEONGSONG", name: "청송버스터미널 앞 정류장", city: "청송군", region: "영남권", lat: 36.4349, lng: 129.0568, isHub: true, desc: "안동·영덕·포항 연계 경북 내륙 거점" },
+  { id: "STOP_GYEONGBUK_YEONGYANG", name: "영양버스터미널 앞 정류장", city: "영양군", region: "영남권", lat: 36.6684, lng: 129.1133, isHub: true, desc: "청송·봉화·울진 연계 농어촌버스 정류장" },
+  { id: "STOP_GYEONGBUK_YEONGDEOK", name: "영덕버스터미널 앞 정류장", city: "영덕군", region: "영남권", lat: 36.4154, lng: 129.3650, isHub: true, desc: "포항·청송·울진 연계 동해안 시내버스" },
+  { id: "STOP_GYEONGBUK_UISEONG", name: "의성버스터미널 앞 정류장", city: "의성군", region: "영남권", lat: 36.3528, lng: 128.6966, isHub: true, desc: "안동·군위·구미 연계 경북 중부 농어촌버스" },
+  { id: "STOP_GYEONGBUK_GUNWI", name: "군위버스터미널 앞 정류장", city: "군위군 (대구)", region: "영남권", lat: 36.2417, lng: 128.5723, isHub: true, desc: "대구·의성·상주 연계 농어촌버스" },
+  { id: "STOP_GYEONGBUK_ULCHIN", name: "울진버스터미널 앞 정류장", city: "울진군", region: "영남권", lat: 36.9935, lng: 129.4006, isHub: true, desc: "영덕·영양·봉화·삼척 연계 동해안 북부" },
+
+  // === 9. 경남 산간권 (거창·함양·산청·합천·남해·하동·통영·고성) ===
+  { id: "STOP_GYEONGNAM_GEOCHANG", name: "거창버스터미널 앞 정류장", city: "거창군", region: "영남권", lat: 35.6878, lng: 127.9099, isHub: true, desc: "합천·함양·대구 연계 경남 북부 산간 거점" },
+  { id: "STOP_GYEONGNAM_HAMYANG", name: "함양버스터미널 앞 정류장", city: "함양군", region: "영남권", lat: 35.5211, lng: 127.7252, isHub: true, desc: "거창·산청·전주 연계 지리산권 시내버스" },
+  { id: "STOP_GYEONGNAM_SANCHEONG", name: "산청버스터미널 앞 정류장", city: "산청군", region: "영남권", lat: 35.4152, lng: 127.8730, isHub: true, desc: "함양·진주 연계 지리산 동쪽 농어촌버스" },
+  { id: "STOP_GYEONGNAM_HAPCHEON", name: "합천버스터미널 앞 정류장", city: "합천군", region: "영남권", lat: 35.5662, lng: 128.1659, isHub: true, desc: "거창·대구(옥포)·진주 연계 경남 내륙" },
+  { id: "STOP_GYEONGNAM_NAMHAE", name: "남해버스터미널 앞 정류장", city: "남해군", region: "영남권", lat: 34.8373, lng: 127.8920, isHub: true, desc: "남해안 시내버스. 진주·여수 연계" },
+  { id: "STOP_GYEONGNAM_HADONG", name: "하동버스터미널 앞 정류장", city: "하동군", region: "영남권", lat: 35.0674, lng: 127.7514, isHub: true, desc: "진주·광양·순천 연계 경남-전남 도경계 거점" },
+  { id: "STOP_GYEONGNAM_TONGYEONG", name: "통영버스터미널 앞 정류장", city: "통영시", region: "영남권", lat: 34.8545, lng: 128.4335, isHub: true, desc: "고성·거제·마산 연계 남해안 시내버스" },
+  { id: "STOP_GYEONGNAM_GOSEONG", name: "고성버스터미널 앞 정류장 (경남)", city: "고성군 (경남)", region: "영남권", lat: 34.9732, lng: 128.3225, isHub: true, desc: "통영·창원·진주 연계 경남 내륙" },
+  { id: "STOP_GYEONGNAM_SACHEON", name: "사천버스터미널 앞 정류장", city: "사천시", region: "영남권", lat: 35.0033, lng: 128.0636, isHub: true, desc: "진주·남해 연계 경남 남해안 시내버스" },
+  { id: "STOP_GYEONGNAM_YEOSU", name: "여수버스터미널 앞 정류장", city: "여수시", region: "호남권", lat: 34.7604, lng: 127.6622, isHub: true, desc: "순천·광양·광주 연계 전남 동부 시내버스" },
+
+  // === 10. 충북 내륙권 (제천·단양·보은·괴산·음성) ===
+  { id: "STOP_CHUNGBUK_JECHEON", name: "제천시외버스터미널 앞 정류장", city: "제천시", region: "충청권", lat: 37.1327, lng: 128.2047, isHub: true, desc: "충주·원주·단양·영월 연계 충북 동북부 허브" },
+  { id: "STOP_CHUNGBUK_DANYANG", name: "단양버스터미널 앞 정류장", city: "단양군", region: "충청권", lat: 36.9845, lng: 128.3691, isHub: true, desc: "제천·영월·영주 연계 소백산권 농어촌버스" },
+  { id: "STOP_CHUNGBUK_BOEUN", name: "보은버스터미널 앞 정류장", city: "보은군", region: "충청권", lat: 36.4892, lng: 127.7295, isHub: true, desc: "청주·옥천·속리산 연계 충북 중남부 거점" },
+  { id: "STOP_CHUNGBUK_GOESAN", name: "괴산버스터미널 앞 정류장", city: "괴산군", region: "충청권", lat: 36.8153, lng: 127.7873, isHub: true, desc: "충주·청주·문경 연계 농어촌버스" },
+  { id: "STOP_CHUNGBUK_EUMSEONG", name: "음성버스터미널 앞 정류장", city: "음성군", region: "충청권", lat: 36.9403, lng: 127.6907, isHub: true, desc: "충주·청주·이천 연계 충북 북서부" },
+
+  // === 11. 전남 동부·남해안권 (광양·고흥·보성·장흥·해남·완도) ===
+  { id: "STOP_JEONNAM_GWANGYANG", name: "광양버스터미널 앞 정류장", city: "광양시", region: "호남권", lat: 34.9404, lng: 127.6963, isHub: true, desc: "순천·여수·하동 연계 전남-경남 도경계 거점" },
+  { id: "STOP_JEONNAM_GOHEUNG", name: "고흥버스터미널 앞 정류장", city: "고흥군", region: "호남권", lat: 34.6038, lng: 127.2798, isHub: true, desc: "보성·순천 연계 남해안 전남 농어촌버스" },
+  { id: "STOP_JEONNAM_BOSEONG", name: "보성버스터미널 앞 정류장", city: "보성군", region: "호남권", lat: 34.7718, lng: 127.0803, isHub: true, desc: "광주·순천·고흥 연계 전남 중남부" },
+  { id: "STOP_JEONNAM_HAENAM", name: "해남버스터미널 앞 정류장", city: "해남군", region: "호남권", lat: 34.5727, lng: 126.5998, isHub: true, desc: "목포·완도·강진 연계 한반도 최남단 거점" },
+  { id: "STOP_JEONNAM_WANDO", name: "완도버스터미널 앞 정류장", city: "완도군", region: "호남권", lat: 34.3143, lng: 126.7542, isHub: true, desc: "해남·강진 연계 전남 도서권 시내버스" },
+  { id: "STOP_JEONNAM_SUNCHEON_YEOMSU", name: "여수터미널 연결 순천 정류장", city: "순천시/여수시", region: "호남권", lat: 34.8732, lng: 127.5843, isHub: false, desc: "순천-여수 시내버스 중간 경유 거점" },
+
+  // === 12. 충남 서해안 / 북부 접경 / 산간 추가 정류소 ===
+  { id: "STOP_CHUNGNAM_SEOSAN", name: "서산공용버스터미널 앞 정류장", city: "서산시", region: "충청권", lat: 36.7844, lng: 126.4503, isHub: true, desc: "당진·태안·홍성 연계 충남 서해안 허브" },
+  { id: "STOP_CHUNGNAM_TAEAN", name: "태안공용버스터미널 앞 정류장", city: "태안군", region: "충청권", lat: 36.7533, lng: 126.2977, isHub: true, desc: "서산·안면도 연계 충남 서해안 최서단 거점" },
+  { id: "STOP_GANGWON_CHEORWON", name: "철원 신철원버스터미널 앞", city: "철원군", region: "강원권", lat: 38.1466, lng: 127.3134, isHub: true, desc: "포천·화천·동송 연계 강원 북서단 버스 거점" },
+  { id: "STOP_GANGWON_HWACHEON", name: "화천공영버스터미널 앞", city: "화천군", region: "강원권", lat: 38.1062, lng: 127.7082, isHub: true, desc: "춘천·철원·양구 연계 산간 농어촌버스" },
+  { id: "STOP_GANGWON_YANGGU", name: "양구시외버스터미널 앞", city: "양구군", region: "강원권", lat: 38.1085, lng: 127.9902, isHub: true, desc: "춘천·화천·인제 연계 국토정중앙 거점" },
+  { id: "STOP_GYEONGNAM_GEOJE", name: "거제 고현버스터미널 앞 정류장", city: "거제시", region: "영남권", lat: 34.8879, lng: 128.6231, isHub: true, desc: "부산 2000번 및 통영 시내버스 연계 거제도 중심" },
+
+  // === 13. 세종특별자치시 생활권별 상세 실제 버스정류장 ===
+  { id: "STOP_SEJONG_AREUM", name: "아름초등학교.아름동 버스정류장", city: "세종특별자치시 아름동", region: "충청권", lat: 36.5165, lng: 127.2483, isHub: false, desc: "세종 1-2생활권 아름동 중심. 세종 221번/201번/1004번 탑승" },
+  { id: "STOP_SEJONG_DODAM", name: "도담동.도담역 버스정류장", city: "세종특별자치시 도담동", region: "충청권", lat: 36.5140, lng: 127.2612, isHub: false, desc: "세종 BRT B0/B2 노선 및 1-4생활권 중심" },
+  { id: "STOP_SEJONG_JONGCHON", name: "종촌동.가재마을 버스정류장", city: "세종특별자치시 종촌동", region: "충청권", lat: 36.5050, lng: 127.2450, isHub: false, desc: "세종 1-3생활권 종촌동 중심 정류장" },
+  { id: "STOP_SEJONG_GOUN", name: "고운동.가락마을 버스정류장", city: "세종특별자치시 고운동", region: "충청권", lat: 36.5280, lng: 127.2380, isHub: false, desc: "세종 1-1생활권 고운동 중심 시내버스 정류장" },
+  { id: "STOP_SEJONG_DAJEONG", name: "다정동.가온마을 버스정류장", city: "세종특별자치시 다정동", region: "충청권", lat: 36.4940, lng: 127.2450, isHub: false, desc: "세종 2-1생활권 다정동 중심 정류장" },
+  { id: "STOP_SEJONG_SAEROM", name: "새롬동.새뜸마을 버스정류장", city: "세종특별자치시 새롬동", region: "충청권", lat: 36.4850, lng: 127.2520, isHub: false, desc: "세종 2-2생활권 새롬동 중심 정류장" },
+  { id: "STOP_SEJONG_HANSOL", name: "한솔동.첫마을 버스정류장", city: "세종특별자치시 한솔동", region: "충청권", lat: 36.4780, lng: 127.2550, isHub: false, desc: "세종 2-3생활권 첫마을 환승 정류장" },
+  { id: "STOP_SEJONG_BORAM", name: "세종시청.보람동 버스정류장", city: "세종특별자치시 보람동", region: "충청권", lat: 36.4801, lng: 127.2890, isHub: false, desc: "세종 3-2생활권 세종시청 및 보람동 중심" },
+  { id: "STOP_SEJONG_NASEONG", name: "나성동.어반아트리움 버스정류장", city: "세종특별자치시 나성동", region: "충청권", lat: 36.4890, lng: 127.2600, isHub: false, desc: "세종 2-4생활권 나성동 중심 상업지구 정류장" },
+
+  // === 14. 서울 / 수도권 주요 동·역·랜드마크 상세 정류장 ===
+  { id: "STOP_SEOUL_GWANGHWAMUN", name: "광화문역.세종문화회관 버스정류장", city: "서울특별시 종로구", region: "수도권", lat: 37.5714, lng: 126.9768, isHub: false, desc: "광화문광장 및 세종대로 시내버스 거점" },
+  { id: "STOP_SEOUL_CITYHALL", name: "서울시청.덕수궁 버스정류장", city: "서울특별시 중구", region: "수도권", lat: 37.5663, lng: 126.9778, isHub: false, desc: "서울 도심 시청앞 광장 및 덕수궁 버스정류장" },
+  { id: "STOP_SEOUL_YEOUIDO", name: "여의도환승센터 버스정류장", city: "서울특별시 영등포구 여의도동", region: "수도권", lat: 37.5255, lng: 126.9242, isHub: true, desc: "여의도 금융가 및 인천/경기 서부 광역환승 거점" },
+  { id: "STOP_SEOUL_SINCHON", name: "신촌역.신촌오거리 버스정류장", city: "서울특별시 마포구/서대문구", region: "수도권", lat: 37.5552, lng: 126.9368, isHub: false, desc: "연세대·이화여대·서강대 대학가 중심 정류장" },
+  { id: "STOP_SEOUL_HONGDAE", name: "홍대입구역 버스정류장", city: "서울특별시 마포구", region: "수도권", lat: 37.5572, lng: 126.9245, isHub: false, desc: "양화로 중앙버스전용차로 및 홍대 상권 정류장" },
+  { id: "STOP_SEOUL_JONGNO", name: "종로3가.탑골공원 버스정류장", city: "서울특별시 종로구", region: "수도권", lat: 37.5704, lng: 126.9918, isHub: false, desc: "종로 중앙버스전용차로 핵심 정류장" },
+  { id: "STOP_SEOUL_NOWON", name: "노원역.롯데백화점 버스정류장", city: "서울특별시 노원구", region: "수도권", lat: 37.6552, lng: 127.0612, isHub: false, desc: "서울 동북권 최고 상권 및 버스 환승 거점" },
+  { id: "STOP_SEOUL_SUYU", name: "수유역.강북구청 버스정류장", city: "서울특별시 강북구", region: "수도권", lat: 37.6380, lng: 127.0257, isHub: false, desc: "도봉로 중앙차로 및 의정부 방면 시내버스 환승" },
+  { id: "STOP_SEOUL_KONKUK", name: "건대입구역 버스정류장", city: "서울특별시 광진구", region: "수도권", lat: 37.5404, lng: 127.0692, isHub: false, desc: "건국대·세종대 및 아차산로 시내버스 정류장" },
+  { id: "STOP_SEOUL_YEONGDEUNGPO", name: "영등포역 버스환승센터", city: "서울특별시 영등포구", region: "수도권", lat: 37.5156, lng: 126.9076, isHub: true, desc: "경서지역 및 안양/수원/부천 연계 버스 환승센터" },
+  { id: "STOP_GYEONGGI_PANGYO", name: "판교역.현대백화점 버스정류장", city: "성남시 분당구 백현동", region: "수도권", lat: 37.3948, lng: 127.1119, isHub: true, desc: "판교테크노밸리 및 안양/분당/수원 방면 광역·시내버스 거점" },
+  { id: "STOP_GYEONGGI_SEOHYEON", name: "분당 서현역.AK플라자 정류장", city: "성남시 분당구 서현동", region: "수도권", lat: 37.3850, lng: 127.1230, isHub: false, desc: "분당 신도시 중심 상권 및 시내/광역버스 거점" },
+  { id: "STOP_GYEONGGI_GWANGGYO", name: "광교중앙역.아주대 환승센터", city: "수원시 영통구 이의동", region: "수도권", lat: 37.2882, lng: 127.0515, isHub: false, desc: "광교신도시 및 경기도청 신청사 버스 환승센터" },
+  { id: "STOP_GYEONGGI_ILSAN", name: "일산 대화역.마두역 버스정류장", city: "고양시 일산서구/일산동구", region: "수도권", lat: 37.6760, lng: 126.7478, isHub: true, desc: "일산 중앙로 핵심 거점 및 서울 광역(1000번)/파주(92번) 시내버스 연계" },
+  { id: "STOP_GYEONGGI_BUCHEON", name: "부천역.심곡동 버스정류장", city: "부천시 원미구", region: "수도권", lat: 37.4840, lng: 126.7820, isHub: false, desc: "경인로 시내버스 및 인천-서울 연계 정류장" },
+  { id: "STOP_GYEONGGI_ANSAN", name: "안산역.중앙역 버스정류장", city: "안산시 단원구 원곡동/고잔동", region: "수도권", lat: 37.3275, lng: 126.7904, isHub: true, desc: "안산 시내 및 수원역 직행좌석(9090번), 인천/시흥 연계 거점" },
+  { id: "STOP_INCHEON_SONGDO", name: "송도 센트럴파크.컨벤시아 정류장", city: "인천광역시 연수구 송도동", region: "수도권", lat: 37.3930, lng: 126.6450, isHub: false, desc: "송도국제도시 및 인천 8번/M6405번 시내버스 거점" },
+  { id: "STOP_INCHEON_BUPYEONG", name: "부평역 버스정류장", city: "인천광역시 부평구", region: "수도권", lat: 37.4895, lng: 126.7240, isHub: true, desc: "인천 최대 교통 요충지 및 부천/서울 연계 정류장" },
+
+  // === 15. 대전 / 충청 주요 로컬 정류장 ===
+  { id: "STOP_DAEJEON_DUNSAN", name: "대전시청.둔산동 버스정류장", city: "대전광역시 서구 둔산동", region: "충청권", lat: 36.3504, lng: 127.3845, isHub: false, desc: "대전 행정·금융 중심 둔산신도시 정류장" },
+  { id: "STOP_DAEJEON_CNU", name: "충남대학교 대덕캠퍼스 정문 정류장", city: "대전광역시 유성구 궁동", region: "충청권", lat: 36.3630, lng: 127.3450, isHub: false, desc: "충남대·카이스트 대학로 시내버스 정류장" },
+  { id: "STOP_DAEJEON_EUNHAENG", name: "은행동.성심당.중앙로역 정류장", city: "대전광역시 중구 은행동", region: "충청권", lat: 36.3275, lng: 127.4270, isHub: false, desc: "대전 원도심 으능정이거리 및 성심당 본점 정류장" },
+  { id: "STOP_CHUNGNAM_ASAN", name: "아산 온양온천역 버스정류장", city: "아산시 온천동", region: "충청권", lat: 36.7800, lng: 127.0040, isHub: true, desc: "천안-아산 900번 연계 시내버스 및 온양 중심 환승 거점" },
+  { id: "STOP_CHUNGBUK_CHEONGJU_SANGDANG", name: "청주 상당산성.육거리시장 정류장", city: "청주시 상당구 남문로", region: "충청권", lat: 36.6350, lng: 127.4900, isHub: false, desc: "청주 구도심 및 상당로 시내버스 메인 정류장" },
+
+  // === 16. 대구 / 경북 주요 로컬 정류장 ===
+  { id: "STOP_DAEGU_DONGSEONGRO", name: "대구 동성로.반월당역 정류장", city: "대구광역시 중구 동성로", region: "영남권", lat: 35.8655, lng: 128.5933, isHub: false, desc: "대구 최고 번화가 및 달구벌대로 시내버스 환승 거점" },
+  { id: "STOP_DAEGU_KNU", name: "경북대학교 북문 버스정류장", city: "대구광역시 북구 산격동", region: "영남권", lat: 35.8905, lng: 128.6100, isHub: false, desc: "경북대 대학가 및 칠곡/동대구 방면 시내버스 정류장" },
+  { id: "STOP_DAEGU_SUSEONG", name: "대구 수성못 버스정류장", city: "대구광역시 수성구 두산동", region: "영남권", lat: 35.8270, lng: 128.6160, isHub: false, desc: "수성못 및 범어동 연계 시내버스 정류장" },
+  { id: "STOP_GYEONGBUK_GYEONGSAN", name: "경산 영남대학교 정문 정류장", city: "경산시 대동", region: "영남권", lat: 35.8350, lng: 128.7530, isHub: false, desc: "대구-경산 연계 시내버스 (대구 840번/경산 100번)" },
+
+  // === 17. 부산 / 울산 / 경남 주요 로컬 정류장 ===
+  { id: "STOP_BUSAN_SEOMYEON", name: "부산 서면역.롯데백화점 정류장", city: "부산광역시 부산진구 부전동", region: "영남권", lat: 35.1578, lng: 129.0594, isHub: true, desc: "부산 교통·상권의 심장 및 중앙대로 BRT 정류장" },
+  { id: "STOP_BUSAN_HAEUNDAE", name: "해운대역.해운대해수욕장 정류장", city: "부산광역시 해운대구 우동", region: "영남권", lat: 35.1631, lng: 129.1636, isHub: true, desc: "해운대 해변 및 부산역 급행 1003번, 기장/송정 방면 시내버스 환승 거점" },
+  { id: "STOP_BUSAN_CENTUM", name: "벡스코.센텀시티역 버스정류장", city: "부산광역시 해운대구 우동", region: "영남권", lat: 35.1689, lng: 129.1317, isHub: false, desc: "신세계 센텀시티 및 해운대로 BRT 환승 정류장" },
+  { id: "STOP_BUSAN_NAMPO", name: "남포동.자갈치시장 버스정류장", city: "부산광역시 중구 남포동", region: "영남권", lat: 35.0975, lng: 129.0305, isHub: false, desc: "자갈치시장, BIFF광장, 영도 연계 시내버스 정류장" },
+  { id: "STOP_BUSAN_GWANGAN", name: "광안리해수욕장 입구 정류장", city: "부산광역시 수영구 광안동", region: "영남권", lat: 35.1532, lng: 129.1186, isHub: false, desc: "광안대교 조망 및 수영로 시내버스 정류장" },
+  { id: "STOP_BUSAN_SASANG", name: "사상역.서부버스터미널 정류장", city: "부산광역시 사상구 괘법동", region: "영남권", lat: 35.1628, lng: 128.9855, isHub: true, desc: "서부산 최고 교통 허브 및 김해/창원/양산 연계" },
+  { id: "STOP_ULSAN_SAMSAN", name: "울산 롯데백화점.삼산동 정류장", city: "울산광역시 남구 삼산동", region: "영남권", lat: 35.5390, lng: 129.3360, isHub: false, desc: "울산 신도심 삼산로 시내버스 중심 정류장" },
+  { id: "STOP_GYEONGNAM_SANGNAM", name: "창원 상남동.창원시청 정류장", city: "창원시 성산구 상남동", region: "영남권", lat: 35.2280, lng: 128.6815, isHub: false, desc: "창원 중앙대로 및 상남상업지구 시내버스 정류장" },
+  { id: "STOP_GYEONGNAM_MASAN", name: "마산 어시장.합포구청 정류장", city: "창원시 마산합포구", region: "영남권", lat: 35.2050, lng: 128.5750, isHub: false, desc: "마산 해안도로 및 창원/진해 연계 시내버스 정류장" },
+
+  // === 18. 광주 / 전라 주요 로컬 정류장 ===
+  { id: "STOP_GWANGJU_SANGMU", name: "광주 상무지구.광주시청 정류장", city: "광주광역시 서구 치평동", region: "호남권", lat: 35.1595, lng: 126.8526, isHub: false, desc: "광주 신도심 상무중앙로 시내버스 핵심 정류장" },
+  { id: "STOP_GWANGJU_CHUNGJANG", name: "충장로.국립아시아문화전당 정류장", city: "광주광역시 동구 금남로", region: "호남권", lat: 35.1465, lng: 126.9200, isHub: false, desc: "광주 구도심 충장로 및 금남로 버스 정류장" },
+  { id: "STOP_GWANGJU_CNU", name: "전남대학교 용봉캠퍼스 정문 정류장", city: "광주광역시 북구 용봉동", region: "호남권", lat: 35.1760, lng: 126.9090, isHub: false, desc: "전남대 대학로 및 광주 북구 시내버스 정류장" },
+  { id: "STOP_GWANGJU_SONGJEONG", name: "광주송정역 버스정류장", city: "광주광역시 광산구 송정동", region: "호남권", lat: 35.1375, lng: 126.7900, isHub: true, desc: "호남선 KTX 연계 및 나주/영광/함평 방면 시내버스" },
+  { id: "STOP_JEONBUK_HANOK", name: "전주 한옥마을 버스정류장", city: "전주시 완산구 교동", region: "호남권", lat: 35.8145, lng: 127.1525, isHub: false, desc: "전주 대표 관광지 한옥마을 및 기린대로 시내버스" },
+  { id: "STOP_JEONBUK_JBNU", name: "전북대학교 정문 버스정류장", city: "전주시 덕진구 덕진동", region: "호남권", lat: 35.8470, lng: 127.1290, isHub: false, desc: "전북대 대학로 및 익산/군산 방면 시내버스 정류장" },
+  { id: "STOP_JEONBUK_GUNSAN", name: "군산시외터미널.근대역사박물관 정류장", city: "군산시 장미동/대명동", region: "호남권", lat: 35.9890, lng: 126.7110, isHub: true, desc: "군산 시내버스(7, 85번) 및 충남 장항/서천 연계(군산 71, 72번), 익산 연계 거점" },
+
+  // === 19. 전국 주요 도시권 시내(Intra-City) 핵심 생활권 & 관광 랜드마크 정류장 ===
+  // 강원권 시내
+  { id: "STOP_GANGW_ANMOK", name: "강릉 안목커피거리 정류장", city: "강릉시 견소동", region: "강원권", lat: 37.7718, lng: 128.9485, isHub: false, desc: "강릉 안목해변 및 카페거리 시내버스 종점" },
+  { id: "STOP_GANGW_GYEONGPO", name: "강릉 경포대.경포해변 정류장", city: "강릉시 안현동", region: "강원권", lat: 37.7980, lng: 128.9080, isHub: false, desc: "강릉 경포호 및 경포해변 시내버스 (202번 등)" },
+  { id: "STOP_GANGW_SOKCHO_BEACH", name: "속초해수욕장.속초아이 정류장", city: "속초시 조양동", region: "강원권", lat: 38.1905, lng: 128.6030, isHub: false, desc: "속초 청초호 및 속초해변 시내버스" },
+  { id: "STOP_GANGW_CHUNCHEON_KNU", name: "강원대학교 춘천캠퍼스 정문 정류장", city: "춘천시 효자동", region: "강원권", lat: 37.8685, lng: 127.7440, isHub: false, desc: "춘천 대학로 및 명동/남춘천역 연계 시내버스" },
+  { id: "STOP_GANGW_WONJU_INNO", name: "원주 혁신도시.건강보험공단 정류장", city: "원주시 반곡동", region: "강원권", lat: 37.3210, lng: 127.9780, isHub: false, desc: "원주 혁신도시 공공기관 및 원주역 연계 시내버스" },
+
+  // 충청권 시내
+  { id: "STOP_CHUNGNAM_CHEONAN_TERM", name: "천안 종합터미널.신세계백화점 정류장", city: "천안시 동남구 신부동", region: "충청권", lat: 36.8198, lng: 127.1558, isHub: true, desc: "천안 최대 교통 상권 요충지 및 시내버스 환승센터" },
+  { id: "STOP_CHUNGBUK_CHEONGJU_GAGYEONG", name: "청주 가경동 시외고속터미널 앞 정류장", city: "청주시 흥덕구 가경동", region: "충청권", lat: 36.6265, lng: 127.4320, isHub: true, desc: "청주 서부 대규모 상권 및 시내버스 환승 결절점" },
+  { id: "STOP_CHUNGBUK_CHEONGJU_CBNU", name: "충북대학교 중문.사창사거리 정류장", city: "청주시 서원구 사창동", region: "충청권", lat: 36.6320, lng: 127.4580, isHub: false, desc: "충북대 대학로 및 청주 동서축 시내버스 메인 정류장" },
+  { id: "STOP_DAEJEON_EXPO", name: "대전 신세계.엑스포과학공원 정류장", city: "대전광역시 유성구 도룡동", region: "충청권", lat: 36.3760, lng: 127.3820, isHub: false, desc: "대전 엑스포, DCC 컨벤션센터 및 신세계백화점 시내버스" },
+
+  // 영남권 시내
+  { id: "STOP_DAEGU_DURYU", name: "대구 두류공원.이월드 정류장", city: "대구광역시 달서구 두류동", region: "영남권", lat: 35.8530, lng: 128.5640, isHub: false, desc: "대구 이월드·두류타워 및 달구벌대로 시내버스" },
+  { id: "STOP_BUSAN_TAEJONGDAE", name: "부산 영도 태종대 정류장", city: "부산광역시 영도구 동삼동", region: "영남권", lat: 35.0535, lng: 129.0870, isHub: false, desc: "영도 절영로 및 남포동/부산역 직통 시내버스 (8, 30, 88번)" },
+  { id: "STOP_BUSAN_DONGNAE", name: "부산 동래역.온천천 정류장", city: "부산광역시 동래구 온천동", region: "영남권", lat: 35.2055, lng: 129.0780, isHub: true, desc: "부산 중북부 최고 상권 및 중앙대로/금강로 시내버스" },
+  { id: "STOP_ULSAN_TAEHWA", name: "울산 태화강 국가정원 정류장", city: "울산광역시 중구 태화동", region: "영남권", lat: 35.5510, lng: 129.2970, isHub: false, desc: "울산 태화강 십리대숲 및 삼산/공업탑 연계 시내버스" },
+  { id: "STOP_GYEONGBUK_POHANG_YEONGIL", name: "포항 영일대해수욕장.해상누각 정류장", city: "포항시 북구 두호동", region: "영남권", lat: 36.0560, lng: 129.3780, isHub: false, desc: "포항 도심 해변 및 죽도시장/포항역 연계 시내버스 (105, 207번)" },
+  { id: "STOP_GYEONGBUK_GYEONGJU_BOMUN", name: "경주 보문단지.힐튼호텔 정류장", city: "경주시 신평동", region: "영남권", lat: 35.8420, lng: 129.2880, isHub: false, desc: "경주 보문관광단지 및 경주역/터미널 연계 시내버스 (10, 11번)" },
+  { id: "STOP_GYEONGNAM_JINJU_GNU", name: "경상국립대학교 가좌캠퍼스 정문", city: "진주시 가좌동", region: "영남권", lat: 35.1530, lng: 128.0990, isHub: false, desc: "진주 남부 대학가 및 진주역/시외터미널 연계 시내버스" },
+
+  // 호남권 시내
+  { id: "STOP_JEONBUK_PYEONGHWA", name: "전주 평화동 종점 버스정류장", city: "전주시 완산구 평화동", region: "호남권", lat: 35.7890, lng: 127.1350, isHub: true, desc: "전주 남부 최대 버스 차고지 및 남원/임실/순창 방면 연계" },
+  { id: "STOP_JEONBUK_WONKWANG", name: "익산 원광대학교.원대병원 정류장", city: "익산시 신동", region: "호남권", lat: 35.9680, lng: 126.9580, isHub: false, desc: "익산 대학로 및 익산역/터미널/함열 연계 시내버스 (104, 108번)" },
+  { id: "STOP_JEONNAM_SUNCHEON_GARDEN", name: "순천만 국가정원.만습지 정류장", city: "순천시 오천동", region: "호남권", lat: 34.9290, lng: 127.5110, isHub: false, desc: "순천만국가정원 및 순천역 연계 시내버스 (66번 등)" },
+  { id: "STOP_JEONNAM_YEOSU_ODONGDO", name: "여수 오동도 입구.엑스포공원 정류장", city: "여수시 수정동", region: "호남권", lat: 34.7460, lng: 127.7660, isHub: false, desc: "오동도, 해상케이블카 및 여수엑스포역 연계 시내버스 (2, 999번)" },
+  { id: "STOP_JEONNAM_MOKPO_PEACE", name: "목포 평화광장.갓바위 정류장", city: "목포시 상동", region: "호남권", lat: 34.7950, lng: 126.4250, isHub: false, desc: "목포 하당 신도심 및 목포역/터미널 연계 시내버스 (1, 20번)" },
+
+  // 제주도 시내
+  { id: "STOP_JEJU_DONGMUN", name: "제주 동문시장.관덕정 정류장", city: "제주시 일도일동", region: "제주도", lat: 33.5130, lng: 126.5270, isHub: false, desc: "제주 구도심 중앙로 및 제주공항 연계 간선버스 (316, 365번)" },
+  { id: "STOP_JEJU_JUNGMUN", name: "서귀포 중문관광단지입구 정류장", city: "서귀포시 색달동", region: "제주도", lat: 33.2530, lng: 126.4180, isHub: false, desc: "중문단지 및 서귀포터미널/제주공항 연계 급행·간선버스 (182, 510, 600번)" },
+  { id: "STOP_JEJU_SEONGSAN", name: "성산일출봉 입구 정류장", city: "서귀포시 성산읍", region: "제주도", lat: 33.4580, lng: 126.9340, isHub: false, desc: "성산일출봉 및 제주/서귀포 동일주 간선버스 (101, 201번)" },
+
+  // === 8. 추가 전국 핵심 거점 및 지자체 연계 버스정류장 ===
+  // 수도권 북부/동남/서남부
+  { id: "STOP_GYEONGGI_PAJU", name: "파주 문산역 버스정류장", city: "파주시 문산읍", region: "수도권", lat: 37.8545, lng: 126.7885, isHub: true, desc: "경기 서북단 핵심 시내버스 거점 (파주 92, 93, 058번)" },
+  { id: "STOP_GYEONGGI_UIJEONGBU", name: "의정부역.흥선지하도 버스정류장", city: "의정부시 의정부동", region: "수도권", lat: 37.7384, lng: 127.0459, isHub: true, desc: "경기 북부 최대 환승 허브. 포천(72번)/도봉산역 연계 시내버스" },
+  { id: "STOP_SEOUL_DOBONGSAN", name: "도봉산역 광역환승센터", city: "서울특별시 도봉구 도봉동", region: "수도권", lat: 37.6892, lng: 127.0463, isHub: true, desc: "서울 북부 관문 및 의정부/포천/동두천 방면 시내버스 환승 거점" },
+  { id: "STOP_GYEONGGI_SEONGNAM", name: "성남 모란역.모란시장 버스정류장", city: "성남시 중원구", region: "수도권", lat: 37.4323, lng: 127.1292, isHub: true, desc: "성남 구도심과 분당·판교를 잇는 중심 환승 거점 (성남 51, 3330번)" },
+  { id: "STOP_GYEONGGI_GIMPO", name: "김포 사우역.김포고 버스정류장", city: "김포시 사우동", region: "수도권", lat: 37.6202, lng: 126.7158, isHub: true, desc: "김포 원도심 및 서울 영등포/송정역 연계 시내버스 (60번, 88번)" },
+
+  // 충청권 서해안 및 내륙
+  { id: "STOP_CHUNGNAM_DANGJIN", name: "당진버스터미널 (시내버스)", city: "당진시 수청동", region: "충청권", lat: 36.8967, lng: 126.6438, isHub: true, desc: "충남 북서부 시내버스 허브. 합덕, 서산 방면 연계" },
+  { id: "STOP_CHUNGNAM_HAPDOK", name: "합덕버스터미널", city: "당진시 합덕읍", region: "충청권", lat: 36.8203, lng: 126.7725, isHub: true, desc: "당진-예산 신례원-아산 온양을 연결하는 서해안 시내버스 요충지" },
+  { id: "STOP_CHUNGNAM_BORYEONG", name: "보령종합터미널 / 대천역 앞", city: "보령시 궁촌동", region: "충청권", lat: 36.3402, lng: 126.5878, isHub: true, desc: "보령 시내버스(100번) 및 대천해수욕장, 서천 방면 환승 거점" },
+  { id: "STOP_CHUNGNAM_DAECHEON_BEACH", name: "대천해수욕장 머드광장 정류장", city: "보령시 신흑동", region: "충청권", lat: 36.3045, lng: 126.5175, isHub: false, desc: "서해안 대표 해수욕장 및 대천역 직결 시내버스 (100번, 101번)" },
+  { id: "STOP_CHUNGNAM_SEOCHEON", name: "서천시외버스터미널 앞", city: "서천군 서천읍", region: "충청권", lat: 36.0805, lng: 126.6908, isHub: true, desc: "충남 서천-전북 군산 도경계 광역 시내버스 (군산 72번) 환승 거점" },
+  { id: "STOP_CHUNGBUK_JINCHEON", name: "진천종합버스터미널 앞", city: "충북 진천군 진천읍", region: "충청권", lat: 36.8585, lng: 127.4475, isHub: true, desc: "청주 711번 및 충북혁신도시, 음성 방면 시내/농어촌버스 거점" },
+
+  // 호남권
+  { id: "STOP_JEONNAM_NAJU", name: "나주역 버스정류장", city: "전남 나주시 송월동", region: "호남권", lat: 35.0152, lng: 126.7185, isHub: true, desc: "광주 160번 및 나주 원도심, 영산포, 빛가람혁신도시 연계 거점" },
+  { id: "STOP_JEONNAM_DAMYANG", name: "담양공용버스터미널", city: "전남 담양군 담양읍", region: "호남권", lat: 35.3195, lng: 126.9856, isHub: true, desc: "광주 유스퀘어 ↔ 담양 311번 및 죽녹원, 순창 방면 농어촌버스 기점" },
+
+  // 영남권
+  { id: "STOP_GYEONGNAM_GIMHAE", name: "김해여객터미널.봉황역 정류장", city: "김해시 외동", region: "영남권", lat: 35.2285, lng: 128.8741, isHub: true, desc: "김해 경전철 및 부산 구포/덕천역 연계 시내버스 (김해 911, 912번)" },
+  { id: "STOP_GYEONGNAM_YANGSAN_TONGDO", name: "양산 통도사신평터미널", city: "양산시 하북면 순지리", region: "영남권", lat: 35.4952, lng: 129.0838, isHub: true, desc: "양산 12번 버스 종점 및 부산 노포역, 울산 언양 연계 요충지" },
+
+  // 강원권
+  { id: "STOP_GANGWON_CHUNCHEON_SOYANG", name: "춘천 소양강댐정상 버스정류장", city: "춘천시 신북읍 신이리", region: "강원권", lat: 37.9542, lng: 127.8185, isHub: false, desc: "소양강댐 정상 및 남춘천역/춘천역 직결 시내버스 (춘천 11번, 11-1번)" },
+  { id: "STOP_GANGWON_WONJU_STN", name: "원주역 버스정류장", city: "원주시 무실동", region: "강원권", lat: 37.3325, lng: 127.9152, isHub: true, desc: "원주 도심 및 시외버스터미널, 혁신도시 연계 시내버스 (원주 34-1, 16번)" },
+  { id: "STOP_GANGWON_MUNMAK", name: "원주 문막읍행정복지센터.문막시장 정류장", city: "원주시 문막읍 건등리", region: "강원권", lat: 37.3119, lng: 127.8179, isHub: true, desc: "경기 여주(110번)와 강원 원주(51, 55번)를 잇는 영서 남부 도경계 핵심 환승 거점" },
+
+  // === 20. 1권역 수도권 전 시·군·구 완비 정류장 (서울 25구 · 경기 31시군 · 인천 10군구 공공데이터/카카오맵 실측) ===
+  // [서울특별시 미수록 11개 자치구 및 남산 순환 거점]
+  { id: "STOP_SEOUL_YONGSAN", name: "신용산역.용산역광장 버스정류장", city: "서울특별시 용산구 한강로동", region: "수도권", lat: 37.5280, lng: 126.9667, isHub: true, desc: "한강대로 중앙차로 핵심 환승점 (서울 100, 150, 501, 502, N15번)" },
+  { id: "STOP_SEOUL_NAMSAN", name: "남산서울타워 버스정류장", city: "서울특별시 용산구 용산동2가", region: "수도권", lat: 37.5513, lng: 126.9883, isHub: false, desc: "남산 친환경 전기 순환버스 01A·01B번 핵심 경유 정류장" },
+  { id: "STOP_SEOUL_WANGSIMNI", name: "왕십리역 환승정류장", city: "서울특별시 성동구 행당동", region: "수도권", lat: 37.5614, lng: 127.0384, isHub: true, desc: "성동구 중심 환승점 (서울 263, 302, 2012, N62번)" },
+  { id: "STOP_SEOUL_SANGBONG", name: "상봉역.중랑우체국 중앙차로 정류장", city: "서울특별시 중랑구 상봉동", region: "수도권", lat: 37.5961, lng: 127.0842, isHub: true, desc: "망우로 중앙버스전용차로 및 구리·남양주 연계 거점 (서울 272, N26, 경기 165번)" },
+  { id: "STOP_SEOUL_GIREUM", name: "길음역.성신여대입구 중앙차로 정류장", city: "서울특별시 성북구 길음동", region: "수도권", lat: 37.6017, lng: 127.0242, isHub: true, desc: "동소문로·도봉로 간선축 핵심 정류장 (서울 140, 143, 150, N15, N16번)" },
+  { id: "STOP_SEOUL_GUPABAL", name: "구파발역.롯데몰 광역환승센터", city: "서울특별시 은평구 진관동", region: "수도권", lat: 37.6370, lng: 126.9186, isHub: true, desc: "서울 서북부 관문 및 고양·양주 시내버스 환승센터 (서울 704, 741, N37, N75번)" },
+  { id: "STOP_SEOUL_MOKDONG", name: "목동역.오목교역 버스정류장", city: "서울특별시 양천구 목동", region: "수도권", lat: 37.5259, lng: 126.8654, isHub: true, desc: "양천구 중심 상권 및 영등포·신촌 연계 거점 (서울 603, 6624, N62번)" },
+  { id: "STOP_SEOUL_GIMPO_AIRPORT", name: "김포공항 국내선.국제선 버스정류장", city: "서울특별시 강서구 방화동", region: "수도권", lat: 37.5595, lng: 126.8033, isHub: true, desc: "서울 서부 항공·광역 시내버스 허브 (서울 601, 651, 김포 88, 시흥 12번)" },
+  { id: "STOP_SEOUL_SINDORIM", name: "신도림역.구로디지털단지역 환승정류장", city: "서울특별시 구로구 신도림동/구로동", region: "수도권", lat: 37.5096, lng: 126.8890, isHub: true, desc: "경인로 중앙차로 서남권 최대 환승 허브 (서울 160, 503, 651, N16, 광명 17번)" },
+  { id: "STOP_SEOUL_SNU", name: "서울대입구역.관악구청 버스정류장", city: "서울특별시 관악구 봉천동", region: "수도권", lat: 37.4812, lng: 126.9516, isHub: true, desc: "관악구 남부순환로·관악로 시내버스 중심 (서울 501, 651, 5528, N15, N61, N75번)" },
+  { id: "STOP_SEOUL_EXPRESS_TERM", name: "고속터미널 중앙차로 정류장", city: "서울특별시 서초구 반포동", region: "수도권", lat: 37.5058, lng: 127.0040, isHub: true, desc: "신반포로 중앙차로 핵심 환승 거점 (서울 143, 360, 401, 740번)" },
+  { id: "STOP_SEOUL_YANGJAE", name: "양재역.서초문화예술회관 환승정류장", city: "서울특별시 서초구 양재동", region: "수도권", lat: 37.4835, lng: 127.0354, isHub: true, desc: "경부축 광역·간선버스 최대 집결지 (서울 140, 470, 과천 6, 포천 3100번)" },
+  { id: "STOP_SEOUL_CHEONHO", name: "천호역.강동역 중앙차로 정류장", city: "서울특별시 강동구 천호동", region: "수도권", lat: 37.5377, lng: 127.1268, isHub: true, desc: "천호대로 중앙차로 및 하남·남양주 관문 (서울 370, 340, 하남 30-3, 112-5번)" },
+
+  // [경기도 미수록 17개 시·군 및 도경계 핵심 터미널]
+  { id: "STOP_GYEONGGI_GWANGMYEONG", name: "KTX광명역.광명종합터미널 정류장", city: "경기도 광명시 일직동", region: "수도권", lat: 37.4163, lng: 126.8857, isHub: true, desc: "광명 시내버스 허브 및 여의도/안양/구로 직결 (광명 11-1, 12, 17, 22, 3001번)" },
+  { id: "STOP_GYEONGGI_SIHEUNG", name: "시흥 정왕역환승센터.오이도역 정류장", city: "경기도 시흥시 정왕동", region: "수도권", lat: 37.3515, lng: 126.7431, isHub: true, desc: "시흥 서해안 중심 및 대부도·영흥도·소래포구 연계 (시흥 23, 63, 인천 790번)" },
+  { id: "STOP_GYEONGGI_SIHEUNG_SAMMI", name: "시흥 삼미시장.신천역 버스정류장", city: "경기도 시흥시 신천동", region: "수도권", lat: 37.4409, lng: 126.7839, isHub: true, desc: "시흥 북부 원도심 및 부천/김포공항 직통 거점 (시흥 12, 31, 63번)" },
+  { id: "STOP_GYEONGGI_GWACHEON", name: "과천역.정부과천청사 버스정류장", city: "경기도 과천시 별양동", region: "수도권", lat: 37.4329, lng: 126.9985, isHub: true, desc: "과천대로 사당·양재·안양·군포 연결 요충지 (과천 6, 안양 1-1, 11-2, 11-5번)" },
+  { id: "STOP_GYEONGGI_GUNPO", name: "군포 금정역.산본역 환승정류장", city: "경기도 군포시 금정동", region: "수도권", lat: 37.3718, lng: 126.9422, isHub: true, desc: "군포·산본 중심 및 안양·의왕·제부도 연계 (군포 30, 31, 100, 화성 330번)" },
+  { id: "STOP_GYEONGGI_UIWANG", name: "의왕역.고천 환승정류장", city: "경기도 의왕시 삼동", region: "수도권", lat: 37.3214, lng: 126.9487, isHub: true, desc: "경수대로 수원-안양-사당 시내버스 핵심 경유지 (수원 301, 777, 군포 100번)" },
+  { id: "STOP_GYEONGGI_HANAM", name: "하남시청.미사역 환승정류장", city: "경기도 하남시 신장동", region: "수도권", lat: 37.5403, lng: 127.2141, isHub: true, desc: "하남 BRT 및 천호·잠실·양평 연계 거점 (하남 30-3, 30-5, 112-5, 9302번)" },
+  { id: "STOP_GYEONGGI_YONGIN", name: "용인공영버스터미널 정류장", city: "경기도 용인시 처인구 김량장동", region: "수도권", lat: 37.2328, lng: 127.2097, isHub: true, desc: "용인 처인구 중심 및 수원·이천·안성 시내버스 결절점 (용인 3, 10-5, 22-1, 66번)" },
+  { id: "STOP_GYEONGGI_GIHEUNG", name: "용인 기흥역.신갈오거리 정류장", city: "경기도 용인시 기흥구 구갈동", region: "수도권", lat: 37.2760, lng: 127.1146, isHub: true, desc: "수원-용인 동서축 시내버스 핵심 환승점 (용인 10-5, 66, 66-4번)" },
+  { id: "STOP_GYEONGGI_GWANGJU", name: "경기광주역.광주터미널 정류장", city: "경기도 광주시 역동", region: "수도권", lat: 37.3990, lng: 127.2522, isHub: true, desc: "경기 동남부 성남·잠실·이천 연계 허브 (광주 300, 500-1, 이천 114번)" },
+  { id: "STOP_GYEONGGI_ICHEON", name: "이천종합터미널.이천역 정류장", city: "경기도 이천시 중리동", region: "수도권", lat: 37.2782, lng: 127.4472, isHub: true, desc: "영동선 국도축 핵심 거점. 광주·용인·여주·장호원 직결 (이천 111, 114, 525, 용인 3번)" },
+  { id: "STOP_GYEONGGI_JANGHOWON", name: "이천 장호원터미널.감곡장호원역 정류장", city: "경기도 이천시 장호원읍", region: "수도권", lat: 37.1269, lng: 127.6347, isHub: true, desc: "경기도 이천과 충북 음성 감곡이 맞닿은 중부내륙 시내버스 도경계 요충지 (이천 114, 525, 여주 929번)" },
+  { id: "STOP_GYEONGGI_YEOJU", name: "여주역.여주종합터미널 정류장", city: "경기도 여주시 교동", region: "수도권", lat: 37.2823, lng: 127.6286, isHub: true, desc: "이천·안성 및 강원 원주(문막), 충북 감곡 도경계 기점 (여주 110, 929, 이천 111, 안성 37번)" },
+  { id: "STOP_GYEONGGI_ANSEONG", name: "안성종합버스터미널 정류장", city: "경기도 안성시 가사동", region: "수도권", lat: 37.0123, lng: 127.2916, isHub: true, desc: "경기 최남단 내륙 거점. 평택·용인·여주 및 천안(201번)·진천(17번) 도경계 허브" },
+  { id: "STOP_GYEONGGI_HWASEONG_JEBU", name: "화성 제부도입구(장외리).서신 정류장", city: "경기도 화성시 서신면 장외리", region: "수도권", lat: 37.1767, lng: 126.6664, isHub: false, desc: "서해 바닷길 제부도 입구 및 수원역·금정역 직통 시내버스 종점 (화성 1004, 330번)" },
+  { id: "STOP_GYEONGGI_YANGJU", name: "양주 덕정역.양주역 환승정류장", city: "경기도 양주시 덕정동", region: "수도권", lat: 37.8434, lng: 127.0621, isHub: true, desc: "경기 북부 의정부·동두천·포천·수유역 연계 거점 (양주 31, 78, 80, 118, 포천 62번)" },
+  { id: "STOP_GYEONGGI_DONGDUCHEON", name: "동두천중앙역.소요산역 정류장", city: "경기도 동두천시 생연동", region: "수도권", lat: 37.9024, lng: 127.0569, isHub: true, desc: "경기 북부 평화로 축선 및 연천·전곡 진입 관문 (동두천 11, 연천 39-2, G2001번)" },
+  { id: "STOP_GYEONGGI_YEONCHEON", name: "연천 전곡역.전곡터미널 정류장", city: "경기도 연천군 전곡읍", region: "수도권", lat: 38.0241, lng: 127.0712, isHub: true, desc: "연천군 중심 시내·농어촌버스 허브 (연천 39-2, 100, G2001, 포천 56번)" },
+  { id: "STOP_GYEONGGI_SINTANRI", name: "연천 신탄리역.고대산입구 정류장", city: "경기도 연천군 신서면 대광리", region: "수도권", lat: 38.2130, lng: 127.1384, isHub: true, desc: "경기도 최북단 경원선 종점 및 강원 철원 도경계 접점 (연천 39-2, G2001번 기점)" },
+  { id: "STOP_GYEONGGI_POCHEON", name: "포천시청.포천고 버스정류장", city: "경기도 포천시 신읍동", region: "수도권", lat: 37.8951, lng: 127.2014, isHub: true, desc: "포천 시내버스 중심 및 의정부·도봉산·운천·전곡 연계 (포천 72, 138, 53, 56, 62번)" },
+  { id: "STOP_GYEONGGI_UNCHEON", name: "포천 운천버스터미널.영북면 정류장", city: "경기도 포천시 영북면 운천리", region: "수도권", lat: 38.0852, lng: 127.2749, isHub: true, desc: "경기 포천과 강원 철원(신철원 12, 22번)을 잇는 국도 43호선 도경계 요충지" },
+  { id: "STOP_GYEONGGI_GAPYEONG", name: "가평터미널.가평역 버스정류장", city: "경기도 가평군 가평읍", region: "수도권", lat: 37.8246, lng: 127.5153, isHub: true, desc: "남이섬(10-4번) 및 서천리·춘천 도경계(10-6번), 청평(73-1, 1330-2번) 거점" },
+  { id: "STOP_GYEONGGI_CHEONGPYEONG", name: "청평터미널 버스정류장", city: "경기도 가평군 청평면", region: "수도권", lat: 37.7383, lng: 127.4207, isHub: true, desc: "경춘국도 남양주-청평-가평-현리 분기 환승 터미널 (가평 73-1, 43, 1330-2, 1330-4번)" },
+  { id: "STOP_GYEONGGI_YANGPYEONG", name: "양평터미널.용문터미널 정류장", city: "경기도 양평군 양평읍", region: "수도권", lat: 37.4912, lng: 127.5022, isHub: true, desc: "경기 동부 하남·강변 및 강원 홍천(용두리) 도경계 기점 (양평 2000-1, 2-8, 7-4번)" },
+
+  // [인천광역시 미수록 6개 군·구 및 서해 도서 시내버스 거점]
+  { id: "STOP_INCHEON_DONGINCHEON", name: "동인천역북광장.차이나타운 정류장", city: "인천광역시 동구 송현동", region: "수도권", lat: 37.4764, lng: 126.6323, isHub: true, desc: "인천 원도심 동구·중구 핵심 기점 (인천 7, 12, 24, 45, 306번)" },
+  { id: "STOP_INCHEON_SORAEPORGU", name: "소래포구역.논현 버스정류장", city: "인천광역시 남동구 논현동", region: "수도권", lat: 37.4019, lng: 126.7400, isHub: true, desc: "인천 남동구 해안 및 시흥 오이도·영흥도 연결 거점 (인천 순환52, 790, 38번)" },
+  { id: "STOP_INCHEON_GYEYANG", name: "계양역.작전역 환승정류장", city: "인천광역시 계양구 다남동", region: "수도권", lat: 37.5711, lng: 126.7358, isHub: true, desc: "인천 북부 관문 및 부평·김포·강화 연계 (인천 87, 인천e음88, 김포 90번)" },
+  { id: "STOP_INCHEON_CHEONGNA", name: "청라국제도시역.검단사거리 정류장", city: "인천광역시 서구 청라동", region: "수도권", lat: 37.5129, lng: 126.6221, isHub: true, desc: "인천 서구 청라BRT·검단신도시 중심 및 강화·동인천 연결 (인천 7, 70, 92, e음84번)" },
+  { id: "STOP_INCHEON_GANGHWA", name: "강화여객자동차터미널 정류장", city: "인천광역시 강화군 강화읍", region: "수도권", lat: 37.7396, lng: 126.4910, isHub: true, desc: "강화도 군내버스 총기점 및 김포·청라·부평·신촌 연결 허브 (김포 88, 90, 인천 70, 800, 3000번)" },
+  { id: "STOP_INCHEON_YEONGHEUNG", name: "옹진 영흥버스터미널 정류장", city: "인천광역시 옹진군 영흥면 내리", region: "수도권", lat: 37.2590, lng: 126.4936, isHub: false, desc: "시흥 오이도·안산 대부도·선재대교를 건너 시내좌석버스(인천 790번)로 도달 가능한 서해 도서 종점" },
+
+  // === 21. 브라우저 카카오맵 실측 도경계·시군경계 필수 환승 거점 ===
+  { id: "STOP_GAPYEONG_SEOCHEON", name: "가평 서천리 도경계 정류장", city: "경기도 가평군 가평읍 서천리", region: "수도권", lat: 37.8235, lng: 127.5685, isHub: true, desc: "가평 10-6번과 춘천 904번·남산5번이 만나는 경춘국도 도경계 환승점" },
+  { id: "STOP_GANGWON_HOENGSEONG", name: "횡성버스터미널.횡성중고교 정류장", city: "강원특별자치도 횡성군 횡성읍", region: "강원권", lat: 37.4882, lng: 127.9850, isHub: true, desc: "홍천 112번·횡성 50번과 원주 2-1번이 연결되는 영서 중심 거점" },
+  { id: "STOP_GANGWON_OKGYE", name: "강릉 옥계면사무소 정류장", city: "강원특별자치도 강릉시 옥계면", region: "강원권", lat: 37.6145, lng: 129.0385, isHub: true, desc: "강릉 110·965번과 동해 312·313번이 환승하는 동해안 시군경계 거점" },
+  { id: "STOP_GANGWON_HOSAN", name: "삼척 호산버스터미널 정류장", city: "강원특별자치도 삼척시 원덕읍 호산리", region: "강원권", lat: 37.1678, lng: 129.3385, isHub: true, desc: "삼척 240번·50-2번과 울진 고포행 농어촌버스가 이어지는 강원-경북 해안 접점" },
+  { id: "STOP_GANGWON_GANCHEOK", name: "화천 간척사거리 정류장", city: "강원특별자치도 화천군 간동면 간척리", region: "강원권", lat: 38.0195, lng: 127.7985, isHub: true, desc: "춘천 간동·북산 방면 버스와 화천 대진교통 5번이 만나는 접경 환승점" },
+  { id: "STOP_CHUNGBUK_HAMAGOK", name: "옥천 이원.하마곡 환승정류장", city: "충북 옥천군 이원면", region: "충청권", lat: 36.2385, lng: 127.6520, isHub: true, desc: "옥천 705·706번과 영동 401·402번이 연결되는 금강변 시군경계 정류장" },
+  { id: "STOP_CHUNGBUK_MIWON", name: "청주 미원정류소", city: "충북 청주시 상당구 미원면", region: "충청권", lat: 36.6185, lng: 127.6565, isHub: true, desc: "청주 211번과 보은 110·111번이 만나는 충북 내륙 환승 거점" },
+  { id: "STOP_CHUNGBUK_INNO", name: "충북혁신도시공용터미널 정류장", city: "충북 음성군 맹동면 / 진천군 덕산읍", region: "충청권", lat: 36.9065, lng: 127.5410, isHub: true, desc: "진천 1333번과 음성 급행 3001번이 교차하는 충북혁신도시 환승터미널" },
+  { id: "STOP_CHUNGNAM_SINRYEWON", name: "예산 신례원버스터미널 정류장", city: "충남 예산군 예산읍 신례원리", region: "충청권", lat: 36.7215, lng: 126.8685, isHub: true, desc: "아산 430-1·430-2번과 당진 450·451·452번이 환승하는 내포 관문" },
+  { id: "STOP_GYEONGBUK_JUKRYEONG", name: "죽령휴게소 도경계 정류장", city: "충북 단양군 대강면 / 경북 영주시 풍기읍", region: "영남권", lat: 36.9175, lng: 128.4425, isHub: true, desc: "단양 516·517·518번과 영주 125번이 소백산 고개에서 만나는 도경계 정류장" },
+  { id: "STOP_GYEONGBUK_JINBO", name: "청송 진보시장.진보터미널 정류장", city: "경북 청송군 진보면 진안리", region: "영남권", lat: 36.5305, lng: 129.0465, isHub: true, desc: "청송 122·180번, 영양 175·350번, 영덕 190~192번이 분기하는 경북 동북부 삼거리 거점" },
+  { id: "STOP_DAEGU_CHILGOK", name: "대구 칠곡경대병원역.동호동 정류장", city: "대구광역시 북구 동호동", region: "영남권", lat: 35.9585, lng: 128.5640, isHub: true, desc: "대구 급행9번·급행9-1번(군위행) 기점 및 대구 북구 간선버스 환승점" },
+  { id: "STOP_BUSAN_HADAN", name: "부산 하단역 환승센터", city: "부산광역시 사하구 하단동", region: "영남권", lat: 35.1062, lng: 128.9665, isHub: true, desc: "거제 고현행 직행좌석 부산 2000번 기점 및 김해·창원 220번 환승 거점" },
+  { id: "STOP_GYEONGNAM_UIRYEONG", name: "의령버스터미널.의령우체국 정류장", city: "경남 의령군 의령읍", region: "영남권", lat: 35.3220, lng: 128.2615, isHub: true, desc: "진주-의령 888번과 함안 1-90번이 환승하는 경남 중부 내륙 거점" },
+  { id: "STOP_GYEONGNAM_GUNBUK", name: "함안 군북버스터미널 정류장", city: "경남 함안군 군북면", region: "영남권", lat: 35.2650, lng: 128.3480, isHub: true, desc: "함안 1-90번과 창원 114-16·252-20번이 연결되는 마산·창원 서부 관문" },
+  { id: "STOP_JEONBUK_SAMRYE", name: "완주 삼례시장.삼례터미널 정류장", city: "전북특별자치도 완주군 삼례읍", region: "호남권", lat: 35.9085, lng: 127.0750, isHub: true, desc: "익산 111·66·73번과 전주 1001·1002·355·385번이 환승하는 필수 거점" },
+  { id: "STOP_JEONBUK_WONPYEONG", name: "김제 원평버스터미널 정류장", city: "전북특별자치도 김제시 금산면 원평리", region: "호남권", lat: 35.7245, lng: 126.9685, isHub: true, desc: "전주 644번과 정읍 241·242번이 연결되는 전주-정읍 시내버스 환승터미널" },
+  { id: "STOP_JEONBUK_SUNCHANG", name: "순창공용버스터미널 정류장", city: "전북특별자치도 순창군 순창읍", region: "호남권", lat: 35.3745, lng: 127.1425, isHub: true, desc: "정읍·전주 농어촌버스와 전남 담양 60-1번이 이어지는 전북-전남 도경계 요충지" },
+  { id: "STOP_JEONNAM_HAMPYEONG", name: "함평공용버스터미널 정류장", city: "전남 함평군 함평읍", region: "호남권", lat: 35.0658, lng: 126.5215, isHub: true, desc: "광주 유스퀘어발 함평 500번과 함평 100번(무안행)·무안 280번이 환승하는 서남권 관문" },
+  { id: "STOP_JEONNAM_MUAN", name: "무안버스터미널.용산 정류장", city: "전남 무안군 무안읍", region: "호남권", lat: 34.9904, lng: 126.4789, isHub: true, desc: "무안 280·100번과 목포 좌석 200번이 환승하는 목포권 진입 거점" },
+  { id: "STOP_JEONNAM_HWASUN", name: "화순 사평터미널 정류장", city: "전남 화순군 사평면", region: "호남권", lat: 35.0120, lng: 127.0850, isHub: true, desc: "광주 217번과 보성 문덕80-6·80-7번이 연결되는 광주-보성 내륙 환승점" },
+  { id: "STOP_JEONNAM_BEOLGYO", name: "보성 벌교구터미널.벌교여고 정류장", city: "전남 보성군 벌교읍", region: "호남권", lat: 34.8465, lng: 127.3405, isHub: true, desc: "순천 88번, 보성 순환01·02번, 고흥 200·206번이 모이는 남해안 삼각 허브" },
+  { id: "STOP_JEONNAM_NAMCHANG", name: "해남 남창정류장", city: "전남 해남군 북평면 남창리", region: "호남권", lat: 34.4125, lng: 126.6435, isHub: true, desc: "해남 728·286번과 완도 100·120번이 완도대교 앞에서 환승하는 최남단 접점" },
+  { id: "STOP_GYEONGBUK_ANGANG", name: "경주 안강시장.강동 환승정류장", city: "경북 경주시 안강읍 / 강동면", region: "영남권", lat: 35.9922, lng: 129.2248, isHub: true, desc: "포항 600번과 경주 203·200번이 만나는 동해안 포항-경주 시내버스 필수 환승점" },
+
+  // === 22. 충청권 전 시·군·구 완비 정류장 (대전 5구 · 세종 · 충북 11시군 · 충남 15시군 TAGO/카카오맵 실측) ===
+  // [대전광역시 대덕구·복합터미널·서대전 & 세종 부강]
+  { id: "STOP_DAEJEON_SINTANJIN", name: "신탄진역.신탄진시장 정류장", city: "대전광역시 대덕구 신탄진동", region: "충청권", lat: 36.4497, lng: 127.4289, isHub: true, desc: "대전 대덕구 북부 관문 및 청주(407번)·세종 부강(300번) 연계 거점 (대전 급행2, 701, 703번)" },
+  { id: "STOP_DAEJEON_COMPLEX_TERM", name: "대전복합터미널 버스정류장", city: "대전광역시 동구 용전동", region: "충청권", lat: 36.3490, lng: 127.4372, isHub: true, desc: "대전 동북부 최대 시내·급행버스 결절점 (대전 급행2, 102, 106, 201, 601, 701번)" },
+  { id: "STOP_DAEJEON_SEODAEJEON", name: "서대전네거리역.서대전역 정류장", city: "대전광역시 중구 오류동", region: "충청권", lat: 36.3220, lng: 127.4105, isHub: true, desc: "대전 서남부 계룡·논산 방면 시내버스 핵심 환승축 (대전 201, 202, 2002, 119번)" },
+  { id: "STOP_SEJONG_BUGANG", name: "세종 부강역.부강버스종점 정류장", city: "세종특별자치시 부강면 부강리", region: "충청권", lat: 36.5269, lng: 127.3696, isHub: true, desc: "세종 동부 관문. 세종 430·300번과 청주 412번, 대전 신탄진 노선이 만나는 삼각 거점" },
+
+  // [충청북도 증평군·청원구 오창·속리산·수안보·구인사]
+  { id: "STOP_CHUNGBUK_JEUNGPYEONG", name: "증평군청.증평우체국.증평역 정류장", city: "충청북도 증평군 증평읍 교동리", region: "충청권", lat: 36.7843, lng: 127.5817, isHub: true, desc: "청주 105·111번과 괴산 102·201번, 음성 농어촌버스가 만나는 충북 중부 핵심 거점" },
+  { id: "STOP_CHUNGBUK_OCHANG", name: "청주 오창프라자.오창종점 정류장", city: "충청북도 청주시 청원구 오창읍 양청리", region: "충청권", lat: 36.7109, lng: 127.4283, isHub: true, desc: "청주시 청원구 과학산업단지 중심 및 진천(711번)·오송(53번) 연계 환승점" },
+  { id: "STOP_CHUNGBUK_SONGRISAN", name: "보은 속리산터미널.법주사 정류장", city: "충청북도 보은군 속리산면 사내리", region: "충청권", lat: 36.5438, lng: 127.8350, isHub: false, desc: "속리산 국립공원·법주사 입구 및 보은 510·520번, 괴산 청천·화양동 연계 정류장" },
+  { id: "STOP_CHUNGBUK_SUANBO", name: "충주 수안보온천.수안보온천역 정류장", city: "충청북도 충주시 수안보면 온천리", region: "충청권", lat: 36.8478, lng: 128.0166, isHub: true, desc: "충주 240번(충주역·터미널발) 종점 및 괴산 연풍·문경새재 백두대간 연계 온천 거점" },
+  { id: "STOP_CHUNGBUK_GUINSA", name: "단양 구인사공용정류장", city: "충청북도 단양군 영춘면 백자리", region: "충청권", lat: 37.0365, lng: 128.4810, isHub: false, desc: "소백산 구인사 입구. 단양 600번대 농어촌버스 및 제천 260번 직통 종점" },
+
+  // [충청남도 미수록 시·군 본시가지 및 내포도청·보령해저터널·안면도 거점]
+  { id: "STOP_CHUNGNAM_CHEONAN_ASAN_STN", name: "천안아산역(KTX).배방환승정류장", city: "충청남도 아산시 배방읍 장재리", region: "충청권", lat: 36.7939, lng: 127.1038, isHub: true, desc: "천안·아산 광역 시내버스 최대 환승센터 (천안 13, 20, 900, 아산 990, 991, 777번)" },
+  { id: "STOP_CHUNGNAM_INDEPENDENCE", name: "천안 독립기념관.병천 정류장", city: "충청남도 천안시 동남구 목천읍 남화리", region: "충청권", lat: 36.7781, lng: 127.2307, isHub: true, desc: "독립기념관 경내 승강장 및 병천순대거리·진천 동면 연계 거점 (천안 400, 401, 815번)" },
+  { id: "STOP_CHUNGNAM_GYERYONG", name: "계룡역.엄사네거리 버스정류장", city: "충청남도 계룡시 금암동/엄사면", region: "충청권", lat: 36.2723, lng: 127.2658, isHub: true, desc: "계룡시 중심 환승점. 대전 202·2002번, 세종 3002번, 계룡 45·48·100번 운행" },
+  { id: "STOP_CHUNGNAM_NONSAN", name: "논산역.논산시내버스터미널 정류장", city: "충청남도 논산시 반월동", region: "충청권", lat: 36.2078, lng: 127.0919, isHub: true, desc: "논산 덕성여객 총기점. 강경(101번)·연무대(201번)·계룡(301번)·공주·부여(701번) 연결" },
+  { id: "STOP_CHUNGNAM_YEONMUDAE", name: "논산 연무대.육군훈련소 정류장", city: "충청남도 논산시 연무읍 안심리", region: "충청권", lat: 36.1353, lng: 127.1002, isHub: true, desc: "논산 201·217번 및 전북 익산 여산·익산역 도경계 시내버스 연계 관문" },
+  { id: "STOP_CHUNGNAM_GEUMSAN", name: "금산시내버스터미널 정류장", city: "충청남도 금산군 금산읍 상리", region: "충청권", lat: 36.1106, lng: 127.4910, isHub: true, desc: "금산 한일교통 총기점. 추부 마전(900·910번, 대전 501번 환승) 및 진산·부리·무주 연계" },
+  { id: "STOP_CHUNGNAM_MAJEON", name: "금산 추부.마전종점 환승정류장", city: "충청남도 금산군 추부면 마전리", region: "충청권", lat: 36.1899, lng: 127.4676, isHub: true, desc: "대전 501번 종점과 금산 900·910번, 충북 옥천 801·803번이 만나는 3시군 교차 요충지" },
+  { id: "STOP_CHUNGNAM_BUYEO", name: "부여시내버스터미널(부여여객).궁남지 정류장", city: "충청남도 부여군 부여읍 동남리", region: "충청권", lat: 36.2976, lng: 126.9395, isHub: true, desc: "백제 고도 부여 중심. 논산(701번)·강경(301번)·공주·청양·서천 방면 농어촌버스 기점" },
+  { id: "STOP_CHUNGNAM_CHEONGYANG", name: "청양시내버스터미널 정류장", city: "충청남도 청양군 청양읍 읍내리", region: "충청권", lat: 36.4493, lng: 126.8023, isHub: true, desc: "충남 중앙 5방 분기점. 보령(900번)·공주 정산(400번)·홍성(100번)·예산(200번)·부여(800번) 연결" },
+  { id: "STOP_CHUNGNAM_DONGHAKSA", name: "공주 계룡산 동학사입구 정류장", city: "충청남도 공주시 반포면 학봉리", region: "충청권", lat: 36.3601, lng: 127.2438, isHub: true, desc: "대전 107번 종점과 공주 350번이 계룡산 자락에서 만나는 대전-공주 관광 환승점" },
+  { id: "STOP_CHUNGNAM_HONGSEONG", name: "홍성종합터미널.홍성역 정류장", city: "충청남도 홍성군 홍성읍 고암리", region: "충청권", lat: 36.6017, lng: 126.6756, isHub: true, desc: "충남 서해안 장항선 중심 허브. 내포도청(900·990번)·광천(824번)·청양·서산·보령 연계" },
+  { id: "STOP_CHUNGNAM_NAEPO", name: "내포신도시환승센터.충남도청앞 정류장", city: "충청남도 홍성군 홍북읍 신경리", region: "충청권", lat: 36.6576, lng: 126.6706, isHub: true, desc: "충청남도청 행정중심. 홍성 내포순환 1000번·예산 내포순환 2000번·수덕사 990번 환승센터" },
+  { id: "STOP_CHUNGNAM_YESAN", name: "예산종합버스터미널.예산역 정류장", city: "충청남도 예산군 예산읍 산성리", region: "충청권", lat: 36.6943, lng: 126.8327, isHub: true, desc: "예산교통 중심 거점. 신례원(411번)·합덕(450번)·덕산·내포(2000번)·공주 유구(250번) 연결" },
+  { id: "STOP_CHUNGNAM_WONSANDO", name: "보령 원산도 선촌항(해저터널) 정류장", city: "충청남도 보령시 오천면 원산도리", region: "충청권", lat: 36.3815, lng: 126.4328, isHub: false, desc: "국내 최장 보령해저터널을 통과하는 보령 102번 시내버스 종점 (원산안면대교 남단)" },
+  { id: "STOP_CHUNGNAM_ANMYEON", name: "태안 안면버스정류소.꽃지 정류장", city: "충청남도 태안군 안면읍 승언리", region: "충청권", lat: 36.5181, lng: 126.3456, isHub: true, desc: "안면도 중심 정류소. 태안터미널발 1000·900번 및 고남·영목항행 500~502번 기점" }
+];
+
+export const REGIONS = [
+  { id: "ALL", name: "전국 전체" },
+  { id: "수도권", name: "수도권 (서울/경기/인천)" },
+  { id: "충청권", name: "충청권 (대전/세종/충남/충북)" },
+  { id: "영남권", name: "영남권 (부산/대구/울산/경북/경남)" },
+  { id: "호남권", name: "호남권 (광주/전북/전남)" },
+  { id: "강원권", name: "강원특별자치도" },
+  { id: "제주도", name: "제주특별자치도" }
+];
+
+export function findNearestRealBusStop(lat, lng) {
+  let minDistanceKm = Infinity;
+  let nearestStop = null;
+
+  BUS_STOPS.forEach(stop => {
+    // 임시/동적 검색 노드는 제외하고 오직 검증된 실제 버스정류소/환승거점만 탐색
+    if (stop.id && (stop.id.startsWith("DYNAMIC_NODE_") || stop.id.startsWith("USER_"))) return;
+    const dist = calculateDistanceKm(lat, lng, stop.lat, stop.lng);
+    if (dist < minDistanceKm) {
+      minDistanceKm = dist;
+      nearestStop = stop;
+    }
+  });
+
+  if (!nearestStop) {
+    nearestStop = BUS_STOPS.find(s => !s.id.startsWith("DYNAMIC_NODE_")) || BUS_STOPS[0];
+  }
+
+  const distMeters = Math.round(minDistanceKm * 1000);
+  const walkMin = Math.max(1, Math.round(distMeters / 70));
+
+  return {
+    nearestStop,
+    distMeters,
+    walkMin,
+    formattedText: `🚏 가장 가까운 버스정류장: ${nearestStop.name} (약 ${distMeters}m, 도보 ${walkMin}분)`
+  };
+}
+
+export function resolveOrCreateStop(input, customCoords = null) {
+  if (!input && !customCoords) return null;
+
+  if (typeof input === 'string' && (!customCoords || !customCoords.lat)) {
+    const trimmed = input.trim();
+    const exactMatch = BUS_STOPS.find(s => s.id === trimmed || s.name === trimmed);
+    if (exactMatch) return exactMatch;
+  }
+
+  // 1. GPS 지도 핀 선택 시 exact 공간 매칭
+  if (customCoords && customCoords.lat && customCoords.lng) {
+    const lat = Number(customCoords.lat);
+    const lng = Number(customCoords.lng);
+
+    // 인천공항 영종도 핀 선택 시
+    if (lat >= 37.430 && lat <= 37.490 && lng >= 126.400 && lng <= 126.480) {
+      return BUS_STOPS.find(s => s.id === "STOP_INCHEON_AIRPORT_T2") || BUS_STOPS[0];
+    }
+    // 구리시 안골로/돌다리 핀 선택 시
+    if (lat >= 37.590 && lat <= 37.620 && lng >= 127.120 && lng <= 127.160) {
+      return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_GURI") || BUS_STOPS[0];
+    }
+    // 세종 수목원/호수공원 핀 선택 시
+    if (lat >= 36.485 && lat <= 36.508 && lng >= 127.270 && lng <= 127.290) {
+      return BUS_STOPS.find(s => s.id === "STOP_SEJONG_SUMOK") || BUS_STOPS[0];
+    }
+    // 잠실/종합운동장/야구장 핀 선택 시
+    if (lat >= 37.502 && lat <= 37.518 && lng >= 127.065 && lng <= 127.085) {
+      return BUS_STOPS.find(s => s.id === "STOP_SEOUL_JAMSIL_STADIUM") || BUS_STOPS[0];
+    }
+
+    const nearestInfo = findNearestRealBusStop(lat, lng);
+    const name = input || `찍은 위치 (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+
+    if (nearestInfo.distMeters < 150) {
+      return nearestInfo.nearestStop;
+    }
+
+    // 전국 모든 버스 정류장 노드 동적 동기화
+    return BusRouteAutoUpdater.registerDynamicStopNode({ lat, lng, name }, nearestInfo.nearestStop.city);
+  }
+
+  // 2. 키워드 검색 시 정밀 세부 정류소 매핑
+  if (typeof input === 'string' && input.trim()) {
+    const name = input.trim();
+
+    // 2-1. 공항별 정밀 분기 (김포공항·제주공항·청주공항·인천공항 구분)
+    if (name.includes("김포공항") || name.includes("방화") || name.includes("마곡") || name.includes("발산")) {
+      return BUS_STOPS.find(s => s.id === "STOP_SEOUL_GIMPO_AIRPORT") || BUS_STOPS[0];
+    }
+    if (name.includes("제주공항") || name.includes("제주국제공항")) {
+      return BUS_STOPS.find(s => s.id === "STOP_JEJU_01") || BUS_STOPS[0];
+    }
+    if (name.includes("청주공항")) {
+      return BUS_STOPS.find(s => s.id === "STOP_CHUNGBUK_05") || BUS_STOPS[0];
+    }
+    if (name.includes("인천공항") || name.includes("T2") || name.includes("제2터미널") || name.includes("고가도로")) {
+      return BUS_STOPS.find(s => s.id === "STOP_INCHEON_AIRPORT_T2") || BUS_STOPS[0];
+    }
+    if (name.includes("T1") || name.includes("제1터미널")) {
+      return BUS_STOPS.find(s => s.id === "STOP_INCHEON_AIRPORT_T1") || BUS_STOPS[0];
+    }
+
+    // 2-2. 구리시 / 안골로 / 돌다리
+    if (name.includes("구리") || name.includes("안골로") || name.includes("돌다리") || name.includes("인창")) {
+      return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_GURI") || BUS_STOPS[0];
+    }
+
+    // 2-3. 세종 수목원 / 호수공원
+    if (name.includes("수목원") || name.includes("호수공원") || name.includes("수목원로")) {
+      return BUS_STOPS.find(s => s.id === "STOP_SEJONG_SUMOK") || BUS_STOPS[0];
+    }
+
+    // 2-4. 서울 종합운동장 / 잠실야구장 / 나들목
+    if (name.includes("종합운동장") || name.includes("야구장") || name.includes("나들목") || name.includes("잠실운동장")) {
+      return BUS_STOPS.find(s => s.id === "STOP_SEOUL_JAMSIL_STADIUM") || BUS_STOPS[0];
+    }
+
+    // 2-5. 수도권(서울 25구 · 경기 31시군 · 인천 10군구) 정밀 매핑
+    if (name.includes("남산") || name.includes("서울타워")) return BUS_STOPS.find(s => s.id === "STOP_SEOUL_NAMSAN") || BUS_STOPS[0];
+    if (name.includes("용산") || name.includes("이태원") || name.includes("삼각지")) return BUS_STOPS.find(s => s.id === "STOP_SEOUL_YONGSAN") || BUS_STOPS[0];
+    if (name.includes("왕십리") || name.includes("성수") || name.includes("성동")) return BUS_STOPS.find(s => s.id === "STOP_SEOUL_WANGSIMNI") || BUS_STOPS[0];
+    if (name.includes("상봉") || name.includes("면목") || name.includes("망우") || name.includes("중랑")) return BUS_STOPS.find(s => s.id === "STOP_SEOUL_SANGBONG") || BUS_STOPS[0];
+    if (name.includes("길음") || name.includes("성신여대") || name.includes("정릉") || name.includes("성북") || name.includes("미아")) return BUS_STOPS.find(s => s.id === "STOP_SEOUL_GIREUM") || BUS_STOPS[0];
+    if (name.includes("구파발") || name.includes("연신내") || name.includes("진관") || name.includes("은평")) return BUS_STOPS.find(s => s.id === "STOP_SEOUL_GUPABAL") || BUS_STOPS[0];
+    if (name.includes("목동") || name.includes("오목교") || name.includes("양천")) return BUS_STOPS.find(s => s.id === "STOP_SEOUL_MOKDONG") || BUS_STOPS[0];
+    if (name.includes("신도림") || name.includes("구로") || name.includes("개봉")) return BUS_STOPS.find(s => s.id === "STOP_SEOUL_SINDORIM") || BUS_STOPS[0];
+    if (name.includes("서울대") || name.includes("신림") || name.includes("관악") || name.includes("봉천")) return BUS_STOPS.find(s => s.id === "STOP_SEOUL_SNU") || BUS_STOPS[0];
+    if ((name.includes("고속터미널") || name.includes("반포")) && !name.includes("경주") && !name.includes("청주") && !name.includes("세종")) {
+      return BUS_STOPS.find(s => s.id === "STOP_SEOUL_EXPRESS_TERM") || BUS_STOPS[0];
+    }
+    if (name.includes("양재") || name.includes("서초")) return BUS_STOPS.find(s => s.id === "STOP_SEOUL_YANGJAE") || BUS_STOPS[0];
+    if (name.includes("천호") || name.includes("강동") || name.includes("상일동") || name.includes("길동")) return BUS_STOPS.find(s => s.id === "STOP_SEOUL_CHEONHO") || BUS_STOPS[0];
+
+    if (name.includes("신탄리") || name.includes("고대산")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_SINTANRI") || BUS_STOPS[0];
+    if (name.includes("연천") || name.includes("전곡")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_YEONCHEON") || BUS_STOPS[0];
+    if (name.includes("동두천") || name.includes("소요산")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_DONGDUCHEON") || BUS_STOPS[0];
+    if (name.includes("남양주") || name.includes("금곡") || name.includes("마석") || name.includes("호평")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_NAMYANGJU") || BUS_STOPS[0];
+    if (name.includes("양주") || name.includes("덕정") || name.includes("옥정")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_YANGJU") || BUS_STOPS[0];
+    if (name.includes("운천") || name.includes("영북")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_UNCHEON") || BUS_STOPS[0];
+    if (name.includes("포천")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_POCHEON") || BUS_STOPS[0];
+    if (name.includes("청평")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_CHEONGPYEONG") || BUS_STOPS[0];
+    if (name.includes("가평") || name.includes("남이섬")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_GAPYEONG") || BUS_STOPS[0];
+    if (name.includes("양평") || name.includes("용문")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_YANGPYEONG") || BUS_STOPS[0];
+    if (name.includes("하남") || name.includes("미사")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_HANAM") || BUS_STOPS[0];
+    if (name.includes("경기광주") || name.includes("경안")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_GWANGJU") || BUS_STOPS[0];
+    if (name.includes("장호원") || name.includes("감곡")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_JANGHOWON") || BUS_STOPS[0];
+    if (name.includes("이천")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_ICHEON") || BUS_STOPS[0];
+    if (name.includes("여주")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_YEOJU") || BUS_STOPS[0];
+    if (name.includes("문막")) return BUS_STOPS.find(s => s.id === "STOP_GANGWON_MUNMAK") || BUS_STOPS[0];
+    if (name.includes("안성") || name.includes("죽산") || name.includes("일죽")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_ANSEONG") || BUS_STOPS[0];
+    if (name.includes("기흥") || name.includes("수지") || name.includes("신갈")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_GIHEUNG") || BUS_STOPS[0];
+    if (name.includes("용인") || name.includes("에버랜드") || name.includes("처인")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_YONGIN") || BUS_STOPS[0];
+    if (name.includes("제부도") || name.includes("장외리") || name.includes("서신")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_HWASEONG_JEBU") || BUS_STOPS[0];
+    if (name.includes("과천")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_GWACHEON") || BUS_STOPS[0];
+    if (name.includes("군포") || name.includes("산본") || name.includes("금정")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_GUNPO") || BUS_STOPS[0];
+    if (name.includes("의왕") || name.includes("고천")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_UIWANG") || BUS_STOPS[0];
+    if (name.includes("광명") || name.includes("철산")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_GWANGMYEONG") || BUS_STOPS[0];
+    if (name.includes("시흥사거리") || name.includes("시흥동") || name.includes("금천")) return BUS_STOPS.find(s => s.id === "STOP_SIHEUNG_01") || BUS_STOPS[0];
+    if (name.includes("삼미시장") || name.includes("시흥대야") || name.includes("신천역")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_SIHEUNG_SAMMI") || BUS_STOPS[0];
+    if (name.includes("시흥") || name.includes("정왕") || name.includes("오이도") || name.includes("월곶")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_SIHEUNG") || BUS_STOPS[0];
+
+    if (name.includes("영흥") || name.includes("선재도") || name.includes("대부도") || name.includes("옹진")) return BUS_STOPS.find(s => s.id === "STOP_INCHEON_YEONGHEUNG") || BUS_STOPS[0];
+    if (name.includes("강화")) return BUS_STOPS.find(s => s.id === "STOP_INCHEON_GANGHWA") || BUS_STOPS[0];
+    if (name.includes("청라") || name.includes("검단")) return BUS_STOPS.find(s => s.id === "STOP_INCHEON_CHEONGNA") || BUS_STOPS[0];
+    if (name.includes("계양") || name.includes("작전")) return BUS_STOPS.find(s => s.id === "STOP_INCHEON_GYEYANG") || BUS_STOPS[0];
+    if (name.includes("소래포구") || name.includes("남동")) return BUS_STOPS.find(s => s.id === "STOP_INCHEON_SORAEPORGU") || BUS_STOPS[0];
+    if (name.includes("동인천") || name.includes("차이나타운")) return BUS_STOPS.find(s => s.id === "STOP_INCHEON_DONGINCHEON") || BUS_STOPS[0];
+
+    if (name.includes("일산") || name.includes("대화역") || name.includes("고양")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_ILSAN") || BUS_STOPS[0];
+    if (name.includes("문산") || name.includes("파주")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_PAJU") || BUS_STOPS[0];
+    if (name.includes("의정부")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_UIJEONGBU") || BUS_STOPS[0];
+    if (name.includes("도봉산")) return BUS_STOPS.find(s => s.id === "STOP_SEOUL_DOBONGSAN") || BUS_STOPS[0];
+    if (name.includes("모란") || name.includes("성남시청") || name.includes("성남")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_SEONGNAM") || BUS_STOPS[0];
+    if (name.includes("판교")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_PANGYO") || BUS_STOPS[0];
+    if (name.includes("안산")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_ANSAN") || BUS_STOPS[0];
+    if (name.includes("김포") || name.includes("사우역")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGGI_GIMPO") || BUS_STOPS[0];
+    if (name.includes("천안아산") || name.includes("배방")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_CHEONAN_ASAN_STN") || BUS_STOPS[0];
+    if (name.includes("독립기념관") || name.includes("병천") || name.includes("목천")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_INDEPENDENCE") || BUS_STOPS[0];
+    if (name.includes("온양") || name.includes("아산")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_ASAN") || BUS_STOPS[0];
+    if (name.includes("성환")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_01") || BUS_STOPS[0];
+    if (name.includes("천안터미널") || name.includes("신부동")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_CHEONAN_TERM") || BUS_STOPS[0];
+    if (name.includes("천안")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_02") || BUS_STOPS[0];
+    if (name.includes("신탄진") || name.includes("대덕구")) return BUS_STOPS.find(s => s.id === "STOP_DAEJEON_SINTANJIN") || BUS_STOPS[0];
+    if (name.includes("대전복합") || name.includes("복합터미널") || name.includes("용전동")) return BUS_STOPS.find(s => s.id === "STOP_DAEJEON_COMPLEX_TERM") || BUS_STOPS[0];
+    if (name.includes("서대전")) return BUS_STOPS.find(s => s.id === "STOP_DAEJEON_SEODAEJEON") || BUS_STOPS[0];
+    if (name.includes("부강")) return BUS_STOPS.find(s => s.id === "STOP_SEJONG_BUGANG") || BUS_STOPS[0];
+    if (name.includes("동학사") || name.includes("계룡산")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_DONGHAKSA") || BUS_STOPS[0];
+    if (name.includes("계룡") || name.includes("엄사") || name.includes("신도안")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_GYERYONG") || BUS_STOPS[0];
+    if (name.includes("강경")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_GANGGYEONG") || BUS_STOPS[0];
+    if (name.includes("연무") || name.includes("육군훈련소")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_YEONMUDAE") || BUS_STOPS[0];
+    if (name.includes("논산")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_NONSAN") || BUS_STOPS[0];
+    if (name.includes("마전") || name.includes("추부")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_MAJEON") || BUS_STOPS[0];
+    if (name.includes("금산")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_GEUMSAN") || BUS_STOPS[0];
+    if (name.includes("부여") || name.includes("궁남지")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_BUYEO") || BUS_STOPS[0];
+    if (name.includes("청양") || name.includes("칠갑산")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_CHEONGYANG") || BUS_STOPS[0];
+    if (name.includes("내포") || name.includes("충남도청")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_NAEPO") || BUS_STOPS[0];
+    if (name.includes("홍성") || name.includes("광천")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_HONGSEONG") || BUS_STOPS[0];
+    if (name.includes("신례원")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_SINRYEWON") || BUS_STOPS[0];
+    if (name.includes("예산") || name.includes("수덕사") || name.includes("덕산온천")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_YESAN") || BUS_STOPS[0];
+    if (name.includes("합덕")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_HAPDOK") || BUS_STOPS[0];
+    if (name.includes("당진")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_DANGJIN") || BUS_STOPS[0];
+    if (name.includes("서산") || name.includes("해미") || name.includes("삼길포")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_SEOSAN") || BUS_STOPS[0];
+    if (name.includes("안면") || name.includes("꽃지") || name.includes("영목")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_ANMYEON") || BUS_STOPS[0];
+    if (name.includes("태안") || name.includes("만리포")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_TAEAN") || BUS_STOPS[0];
+    if (name.includes("원산도") || name.includes("선촌") || name.includes("보령해저터널")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_WONSANDO") || BUS_STOPS[0];
+    if (name.includes("대천해수욕장") || name.includes("머드광장")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_DAECHEON_BEACH") || BUS_STOPS[0];
+    if (name.includes("보령") || name.includes("대천")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_BORYEONG") || BUS_STOPS[0];
+    if (name.includes("서천") || name.includes("장항")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGNAM_SEOCHEON") || BUS_STOPS[0];
+    if (name.includes("오창")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGBUK_OCHANG") || BUS_STOPS[0];
+    if (name.includes("증평")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGBUK_JEUNGPYEONG") || BUS_STOPS[0];
+    if (name.includes("속리산") || name.includes("법주사")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGBUK_SONGRISAN") || BUS_STOPS[0];
+    if (name.includes("수안보")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGBUK_SUANBO") || BUS_STOPS[0];
+    if (name.includes("구인사") || name.includes("영춘")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGBUK_GUINSA") || BUS_STOPS[0];
+    if (name.includes("진천")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGBUK_JINCHEON") || BUS_STOPS[0];
+    if (name.includes("송정역") || name.includes("광주송정")) return BUS_STOPS.find(s => s.id === "STOP_GWANGJU_SONGJEONG") || BUS_STOPS[0];
+    if (name.includes("나주")) return BUS_STOPS.find(s => s.id === "STOP_JEONNAM_NAJU") || BUS_STOPS[0];
+    if (name.includes("담양")) return BUS_STOPS.find(s => s.id === "STOP_JEONNAM_DAMYANG") || BUS_STOPS[0];
+    if (name.includes("군산")) return BUS_STOPS.find(s => s.id === "STOP_JEONBUK_GUNSAN") || BUS_STOPS[0];
+    if (name.includes("해운대")) return BUS_STOPS.find(s => s.id === "STOP_BUSAN_HAEUNDAE") || BUS_STOPS[0];
+    if (name.includes("김해")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGNAM_GIMHAE") || BUS_STOPS[0];
+    if (name.includes("통도사")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGNAM_YANGSAN_TONGDO") || BUS_STOPS[0];
+    if (name.includes("동대구")) return BUS_STOPS.find(s => s.id === "STOP_DAEGU_02") || BUS_STOPS[0];
+    if (name.includes("영남대") || name.includes("경산")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGBUK_GYEONGSAN") || BUS_STOPS[0];
+    if (name.includes("소양강댐")) return BUS_STOPS.find(s => s.id === "STOP_GANGWON_CHUNCHEON_SOYANG") || BUS_STOPS[0];
+    if (name.includes("원주역")) return BUS_STOPS.find(s => s.id === "STOP_GANGWON_WONJU_STN") || BUS_STOPS[0];
+    if (name.includes("횡성")) return BUS_STOPS.find(s => s.id === "STOP_GANGWON_HOENGSEONG") || BUS_STOPS[0];
+    if (name.includes("옥계")) return BUS_STOPS.find(s => s.id === "STOP_GANGWON_OKGYE") || BUS_STOPS[0];
+    if (name.includes("호산")) return BUS_STOPS.find(s => s.id === "STOP_GANGWON_HOSAN") || BUS_STOPS[0];
+    if (name.includes("혁신도시") && (name.includes("충북") || name.includes("맹동") || name.includes("덕산"))) return BUS_STOPS.find(s => s.id === "STOP_CHUNGBUK_INNO") || BUS_STOPS[0];
+    if (name.includes("미원")) return BUS_STOPS.find(s => s.id === "STOP_CHUNGBUK_MIWON") || BUS_STOPS[0];
+    if (name.includes("죽령")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGBUK_JUKRYEONG") || BUS_STOPS[0];
+    if (name.includes("진보")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGBUK_JINBO") || BUS_STOPS[0];
+    if (name.includes("안강") || name.includes("양동마을")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGBUK_ANGANG") || BUS_STOPS[0];
+    if (name.includes("하단")) return BUS_STOPS.find(s => s.id === "STOP_BUSAN_HADAN") || BUS_STOPS[0];
+    if (name.includes("의령")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGNAM_UIRYEONG") || BUS_STOPS[0];
+    if (name.includes("함안") || name.includes("군북")) return BUS_STOPS.find(s => s.id === "STOP_GYEONGNAM_GUNBUK") || BUS_STOPS[0];
+    if (name.includes("삼례") || name.includes("완주")) return BUS_STOPS.find(s => s.id === "STOP_JEONBUK_SAMRYE") || BUS_STOPS[0];
+    if (name.includes("원평") || name.includes("김제")) return BUS_STOPS.find(s => s.id === "STOP_JEONBUK_WONPYEONG") || BUS_STOPS[0];
+    if (name.includes("순창")) return BUS_STOPS.find(s => s.id === "STOP_JEONBUK_SUNCHANG") || BUS_STOPS[0];
+    if (name.includes("함평")) return BUS_STOPS.find(s => s.id === "STOP_JEONNAM_HAMPYEONG") || BUS_STOPS[0];
+    if (name.includes("무안")) return BUS_STOPS.find(s => s.id === "STOP_JEONNAM_MUAN") || BUS_STOPS[0];
+    if (name.includes("화순") || name.includes("사평")) return BUS_STOPS.find(s => s.id === "STOP_JEONNAM_HWASUN") || BUS_STOPS[0];
+    if (name.includes("벌교")) return BUS_STOPS.find(s => s.id === "STOP_JEONNAM_BEOLGYO") || BUS_STOPS[0];
+    if (name.includes("남창")) return BUS_STOPS.find(s => s.id === "STOP_JEONNAM_NAMCHANG") || BUS_STOPS[0];
+    if (name.includes("세종충남대") || name.includes("충남대병원")) {
+      return BUS_STOPS.find(s => s.id === "STOP_SEJONG_03") || BUS_STOPS[0];
+    }
+    if (name.includes("잠실역") || name.includes("롯데월드")) {
+      return BUS_STOPS.find(s => s.id === "STOP_SEOUL_JAMSIL") || BUS_STOPS[0];
+    }
+
+    const partialMatch = BUS_STOPS.find(s =>
+      s.name.toLowerCase().includes(name.toLowerCase()) ||
+      (s.city && s.city.toLowerCase().includes(name.toLowerCase()))
+    );
+    if (partialMatch) return partialMatch;
+
+    let approxLat = 37.5665;
+    let approxLng = 126.9780;
+    let city = name;
+
+    // 세종 / 충청권
+    if (name.includes("시흥사거리") || name.includes("시흥동")) { approxLat = 37.4532; approxLng = 126.9038; city = "서울특별시 금천구 시흥동"; }
+    else if (name.includes("세종시청") || name.includes("보람동")) { approxLat = 36.4801; approxLng = 127.2890; city = "세종특별자치시 보람동"; }
+    else if (name.includes("세종") || name.includes("아름") || name.includes("범지기") || name.includes("한누리대로")) { approxLat = 36.5050; approxLng = 127.2580; city = "세종특별자치시"; }
+    else if (name.includes("조치원") || name.includes("오송")) { approxLat = 36.6015; approxLng = 127.2990; city = "세종/청주 오송"; }
+    else if (name.includes("공주")) { approxLat = 36.4623; approxLng = 127.1264; city = "충청남도 공주시"; }
+    else if (name.includes("청주") || name.includes("상당")) { approxLat = 36.6350; approxLng = 127.4900; city = "충청북도 청주시"; }
+    else if (name.includes("증평")) { approxLat = 36.7850; approxLng = 127.5810; city = "충청북도 증평군"; }
+    else if (name.includes("음성")) { approxLat = 36.9340; approxLng = 127.6900; city = "충청북도 음성군"; }
+    else if (name.includes("충주") || name.includes("주덕")) { approxLat = 36.9804; approxLng = 127.9142; city = "충청북도 충주시"; }
+    else if (name.includes("제천") || name.includes("백운") || name.includes("산척")) { approxLat = 37.1326; approxLng = 128.2052; city = "충청북도 제천시"; }
+    else if (name.includes("단양") || name.includes("죽령") || name.includes("고수동굴")) { approxLat = 36.9845; approxLng = 128.3655; city = "충청북도 단양군"; }
+    else if (name.includes("보은") || name.includes("속리산")) { approxLat = 36.4890; approxLng = 127.7340; city = "충청북도 보은군"; }
+    else if (name.includes("옥천")) { approxLat = 36.3060; approxLng = 127.5710; city = "충청북도 옥천군"; }
+    else if (name.includes("영동") || name.includes("추풍령")) { approxLat = 36.1750; approxLng = 127.7830; city = "충청북도 영동군"; }
+    else if (name.includes("괴산")) { approxLat = 36.8150; approxLng = 127.7860; city = "충청북도 괴산군"; }
+
+    // 경북 내륙 / 동해안
+    else if (name.includes("청송") || name.includes("주왕산") || name.includes("상의리") || name.includes("달기약수")) { approxLat = 36.4020; approxLng = 129.1350; city = "경상북도 청송군"; }
+    else if (name.includes("영주") || name.includes("풍기") || name.includes("소수서원")) { approxLat = 36.8057; approxLng = 128.6241; city = "경상북도 영주시"; }
+    else if (name.includes("안동") || name.includes("하회마을") || name.includes("도산서원") || name.includes("길안")) { approxLat = 36.5684; approxLng = 128.7294; city = "경상북도 안동시"; }
+    else if (name.includes("봉화") || name.includes("춘양") || name.includes("석포")) { approxLat = 36.8930; approxLng = 128.7320; city = "경상북도 봉화군"; }
+    else if (name.includes("영양")) { approxLat = 36.6660; approxLng = 129.1120; city = "경상북도 영양군"; }
+    else if (name.includes("영덕") || name.includes("강구") || name.includes("축산")) { approxLat = 36.4150; approxLng = 129.3650; city = "경상북도 영덕군"; }
+    else if (name.includes("울진") || name.includes("후포") || name.includes("죽변")) { approxLat = 36.9930; approxLng = 129.4000; city = "경상북도 울진군"; }
+    else if (name.includes("의성")) { approxLat = 36.3525; approxLng = 128.6970; city = "경상북도 의성군"; }
+    else if (name.includes("군위")) { approxLat = 36.2420; approxLng = 128.5720; city = "대구광역시 군위군"; }
+    else if (name.includes("김천")) { approxLat = 36.1398; approxLng = 128.1136; city = "경상북도 김천시"; }
+    else if (name.includes("구미")) { approxLat = 36.1195; approxLng = 128.3444; city = "경상북도 구미시"; }
+    else if (name.includes("포항")) { approxLat = 36.0124; approxLng = 129.3512; city = "경상북도 포항시"; }
+    else if (name.includes("경주")) { approxLat = 35.8562; approxLng = 129.2247; city = "경상북도 경주시"; }
+
+    // 강원권
+    else if (name.includes("태백") || name.includes("황지") || name.includes("통리")) { approxLat = 37.1640; approxLng = 128.9850; city = "강원특별자치도 태백시"; }
+    else if (name.includes("삼척") || name.includes("도계") || name.includes("임원")) { approxLat = 37.4498; approxLng = 129.1652; city = "강원특별자치도 삼척시"; }
+    else if (name.includes("동해") || name.includes("묵호") || name.includes("추암")) { approxLat = 37.5247; approxLng = 129.1143; city = "강원특별자치도 동해시"; }
+    else if (name.includes("강릉") || name.includes("주문진") || name.includes("정동진") || name.includes("안목")) { approxLat = 37.7519; approxLng = 128.8761; city = "강원특별자치도 강릉시"; }
+    else if (name.includes("속초")) { approxLat = 38.2070; approxLng = 128.5918; city = "강원특별자치도 속초시"; }
+    else if (name.includes("고성") && (name.includes("강원") || name.includes("간성") || name.includes("거진") || name.includes("통일전망대"))) { approxLat = 38.3800; approxLng = 128.4670; city = "강원특별자치도 고성군"; }
+    else if (name.includes("양양")) { approxLat = 38.0754; approxLng = 128.6189; city = "강원특별자치도 양양군"; }
+    else if (name.includes("원주")) { approxLat = 37.3441; approxLng = 127.9304; city = "강원특별자치도 원주시"; }
+    else if (name.includes("춘천")) { approxLat = 37.8813; approxLng = 127.7298; city = "강원특별자치도 춘천시"; }
+    else if (name.includes("정선") || name.includes("사북") || name.includes("고한")) { approxLat = 37.3800; approxLng = 128.6600; city = "강원특별자치도 정선군"; }
+    else if (name.includes("영월")) { approxLat = 37.1830; approxLng = 128.4610; city = "강원특별자치도 영월군"; }
+    else if (name.includes("평창") || name.includes("대관령") || name.includes("진부")) { approxLat = 37.3700; approxLng = 128.3900; city = "강원특별자치도 평창군"; }
+    else if (name.includes("홍천")) { approxLat = 37.6970; approxLng = 127.8880; city = "강원특별자치도 홍천군"; }
+    else if (name.includes("인제") || name.includes("원통")) { approxLat = 38.0690; approxLng = 128.1700; city = "강원특별자치도 인제군"; }
+
+    // 경남 / 호남 / 수도권
+    else if (name.includes("창원") || name.includes("마산") || name.includes("진해")) { approxLat = 35.2361; approxLng = 128.6558; city = "경상남도 창원시"; }
+    else if (name.includes("진주")) { approxLat = 35.1872; approxLng = 128.0881; city = "경상남도 진주시"; }
+    else if (name.includes("통영")) { approxLat = 34.8540; approxLng = 128.4330; city = "경상남도 통영시"; }
+    else if (name.includes("거제")) { approxLat = 34.8800; approxLng = 128.6210; city = "경상남도 거제시"; }
+    else if (name.includes("사천") || name.includes("삼천포")) { approxLat = 35.0030; approxLng = 128.0640; city = "경상남도 사천시"; }
+    else if (name.includes("거창")) { approxLat = 35.6860; approxLng = 127.9090; city = "경상남도 거창군"; }
+    else if (name.includes("함양")) { approxLat = 35.5200; approxLng = 127.7250; city = "경상남도 함양군"; }
+    else if (name.includes("산청")) { approxLat = 35.4150; approxLng = 127.8730; city = "경상남도 산청군"; }
+    else if (name.includes("합천")) { approxLat = 35.5660; approxLng = 128.1650; city = "경상남도 합천군"; }
+    else if (name.includes("남해")) { approxLat = 34.8370; approxLng = 127.8920; city = "경상남도 남해군"; }
+    else if (name.includes("하동")) { approxLat = 35.0670; approxLng = 127.7510; city = "경상남도 하동군"; }
+    else if (name.includes("순천")) { approxLat = 34.9458; approxLng = 127.5032; city = "전라남도 순천시"; }
+    else if (name.includes("여수")) { approxLat = 34.7604; approxLng = 127.6622; city = "전라남도 여수시"; }
+    else if (name.includes("목포")) { approxLat = 34.8118; approxLng = 126.3922; city = "전라남도 목포시"; }
+    else if (name.includes("광주")) { approxLat = 35.1595; approxLng = 126.8526; city = "광주광역시"; }
+    else if (name.includes("전주")) { approxLat = 35.8242; approxLng = 127.1480; city = "전북특별자치도 전주시"; }
+    else if (name.includes("익산")) { approxLat = 35.9483; approxLng = 126.9576; city = "전북특별자치도 익산시"; }
+    else if (name.includes("군산")) { approxLat = 35.9676; approxLng = 126.7366; city = "전북특별자치도 군산시"; }
+    else if (name.includes("부산")) { approxLat = 35.1796; approxLng = 129.0756; city = "부산광역시"; }
+    else if (name.includes("대구")) { approxLat = 35.8714; approxLng = 128.6014; city = "대구광역시"; }
+    else if (name.includes("대전")) { approxLat = 36.3504; approxLng = 127.3845; city = "대전광역시"; }
+    else if (name.includes("울산")) { approxLat = 35.5384; approxLng = 129.3114; city = "울산광역시"; }
+    else if (name.includes("인천")) { approxLat = 37.4563; approxLng = 126.7052; city = "인천광역시"; }
+    else if (name.includes("수원")) { approxLat = 37.2636; approxLng = 127.0286; city = "경기도 수원시"; }
+    else if (name.includes("평택")) { approxLat = 36.9921; approxLng = 127.1129; city = "경기도 평택시"; }
+    else if (name.includes("천안")) { approxLat = 36.8151; approxLng = 127.1139; city = "충청남도 천안시"; }
+    else if (name.includes("제주")) { approxLat = 33.4996; approxLng = 126.5312; city = "제주특별자치도"; }
+
+    return BusRouteAutoUpdater.registerDynamicStopNode({ lat: approxLat, lng: approxLng, name }, city);
+  }
+
+  return null;
+}
