@@ -168,6 +168,138 @@ export const BUS_ROUTES = [
     firstTime: "06:30", lastTime: "19:30", intervalText: "45~60분", operatingCompany: "충북 동일버스",
     backupLines: ["영동 511번"], transferDiscount: "NO_DISCOUNT"
   },
+
+  // ==========================================
+  // 1-C. 나무위키 [시내버스 여행/도보] 4km 이내 대표 도보 월경 구간 (배티고개 3.4km / 효리-아화 2.8km / 하늘재 3.0km)
+  // ==========================================
+  { 
+    id: "R_WALK_ANSEONG_100_F", routeNo: "안성 100번 / 100-1번", busType: "일반시내버스", 
+    fromStopId: "STOP_GYEONGGI_ANSEONG", toStopId: "STOP_GYEONGGI_SANGJUNG", 
+    distanceKm: 13.5, durationMin: 24, intervalMin: 35, fare: 1450, operatingCity: "경기도 안성시", 
+    tip: "안성터미널에서 금광면 경유 상중리상촌 하차 → 배티고개 도보(3.4km)로 진천 배티마을 이동.",
+    firstTime: "06:00", lastTime: "21:20", intervalText: "30~45분", operatingCompany: "안성 백성운수",
+    backupLines: ["안성 100-1번"], transferDiscount: "INTEGRATED"
+  },
+  { 
+    id: "R_WALK_ANSEONG_100_R", routeNo: "안성 100번 / 100-1번", busType: "일반시내버스", 
+    fromStopId: "STOP_GYEONGGI_SANGJUNG", toStopId: "STOP_GYEONGGI_ANSEONG", 
+    distanceKm: 13.5, durationMin: 24, intervalMin: 35, fare: 1450, operatingCity: "경기도 안성시", 
+    tip: "상중리상촌에서 안성시내·안성터미널 방면 100/100-1번 탑승.",
+    firstTime: "06:25", lastTime: "21:45", intervalText: "30~45분", operatingCompany: "안성 백성운수",
+    backupLines: ["안성 100-1번"], transferDiscount: "INTEGRATED"
+  },
+  { 
+    id: "R_WALK_BAETI_F", routeNo: "도보 이동 (배티고개 · 3.4km)", busType: "도보", isWalk: true,
+    fromStopId: "STOP_GYEONGGI_SANGJUNG", toStopId: "STOP_CHUNGBUK_BAETI", 
+    distanceKm: 3.4, durationMin: 42, intervalMin: 0, fare: 0, operatingCity: "안성시/진천군 (도경계)", 
+    tip: "나무위키 대표 도보 구간 '배티 도보'! 상중리상촌→배티고개→배티마을 약 3.4km(40분, 오르막 경사 주의).",
+    firstTime: "상시", lastTime: "상시", intervalText: "도보 이동 (3.4km)", operatingCompany: "도보 월경",
+    backupLines: ["안성 17번 (죽산-광혜원 우회)"], transferDiscount: "INTEGRATED"
+  },
+  { 
+    id: "R_WALK_BAETI_R", routeNo: "도보 이동 (배티고개 · 3.4km)", busType: "도보", isWalk: true,
+    fromStopId: "STOP_CHUNGBUK_BAETI", toStopId: "STOP_GYEONGGI_SANGJUNG", 
+    distanceKm: 3.4, durationMin: 42, intervalMin: 0, fare: 0, operatingCity: "진천군/안성시 (도경계)", 
+    tip: "배티마을에서 배티고개를 넘어 경기도 안성 상중리상촌까지 도보 약 3.4km(40분) 이동.",
+    firstTime: "상시", lastTime: "상시", intervalText: "도보 이동 (3.4km)", operatingCompany: "도보 월경",
+    backupLines: ["안성 17번 (광혜원-죽산 우회)"], transferDiscount: "INTEGRATED"
+  },
+  { 
+    id: "R_WALK_JINCHEON_BAEKGOK_F", routeNo: "진천 백곡방면 농어촌버스", busType: "농어촌버스", 
+    fromStopId: "STOP_CHUNGBUK_BAETI", toStopId: "STOP_CHUNGBUK_JINCHEON", 
+    distanceKm: 13.8, durationMin: 24, intervalMin: 45, fare: 1500, operatingCity: "충북 진천군", 
+    tip: "배티마을·배티성지 정류장에서 백곡면 경유 진천종합버스터미널 직행 (청주 711번 환승).",
+    firstTime: "06:40", lastTime: "20:20", intervalText: "40~60분", operatingCompany: "진천여객",
+    backupLines: ["진천 100번대 백곡선"], transferDiscount: "LOCAL_BUS"
+  },
+  { 
+    id: "R_WALK_JINCHEON_BAEKGOK_R", routeNo: "진천 백곡방면 농어촌버스", busType: "농어촌버스", 
+    fromStopId: "STOP_CHUNGBUK_JINCHEON", toStopId: "STOP_CHUNGBUK_BAETI", 
+    distanceKm: 13.8, durationMin: 24, intervalMin: 45, fare: 1500, operatingCity: "충북 진천군", 
+    tip: "진천터미널에서 백곡·배티성지 방면 농어촌버스 탑승.",
+    firstTime: "06:20", lastTime: "19:50", intervalText: "40~60분", operatingCompany: "진천여객",
+    backupLines: ["진천 100번대 백곡선"], transferDiscount: "LOCAL_BUS"
+  },
+  { 
+    id: "R_WALK_YEONGCHEON_HYORI_F", routeNo: "영천 750번 / 751번 / 763번", busType: "시내버스", 
+    fromStopId: "STOP_GYEONGBUK_04", toStopId: "STOP_GYEONGBUK_HYORI", 
+    distanceKm: 15.8, durationMin: 22, intervalMin: 25, fare: 1500, operatingCity: "경북 영천시", 
+    tip: "영천 753번(아화 직통) 시간표가 안 맞을 때! 북안면 효리초입 하차 후 경주 아화까지 도보 2.8km 연계.",
+    firstTime: "06:10", lastTime: "21:20", intervalText: "20~35분", operatingCompany: "영천교통",
+    backupLines: ["영천 753번 (아화 직통)"], transferDiscount: "DAEGU_GB_INTEGRATED"
+  },
+  { 
+    id: "R_WALK_YEONGCHEON_HYORI_R", routeNo: "영천 750번 / 751번 / 763번", busType: "시내버스", 
+    fromStopId: "STOP_GYEONGBUK_HYORI", toStopId: "STOP_GYEONGBUK_04", 
+    distanceKm: 15.8, durationMin: 22, intervalMin: 25, fare: 1500, operatingCity: "경북 영천시", 
+    tip: "효리초입 정류장에서 영천터미널 방면 750/751/763번 탑승.",
+    firstTime: "06:30", lastTime: "21:40", intervalText: "20~35분", operatingCompany: "영천교통",
+    backupLines: ["영천 753번"], transferDiscount: "DAEGU_GB_INTEGRATED"
+  },
+  { 
+    id: "R_WALK_HYORI_AHWA_F", routeNo: "도보 이동 (효리-아화 걷기 · 2.8km)", busType: "도보", isWalk: true,
+    fromStopId: "STOP_GYEONGBUK_HYORI", toStopId: "STOP_GYEONGBUK_05", 
+    distanceKm: 2.8, durationMin: 38, intervalMin: 0, fare: 0, operatingCity: "영천시/경주시 (시경계)", 
+    tip: "나무위키 최다 언급 '효리 도보(아화 걷기)'! 영천 효리초입→경주 아화정류장 약 2.8km(35~40분) 도보 후 경주 300번 환승.",
+    firstTime: "상시", lastTime: "상시", intervalText: "도보 이동 (2.8km)", operatingCompany: "도보 월경",
+    backupLines: ["영천 753번 (일 4회 직통)"], transferDiscount: "INTEGRATED"
+  },
+  { 
+    id: "R_WALK_HYORI_AHWA_R", routeNo: "도보 이동 (아화-효리 걷기 · 2.8km)", busType: "도보", isWalk: true,
+    fromStopId: "STOP_GYEONGBUK_05", toStopId: "STOP_GYEONGBUK_HYORI", 
+    distanceKm: 2.8, durationMin: 38, intervalMin: 0, fare: 0, operatingCity: "경주시/영천시 (시경계)", 
+    tip: "경주 아화정류장에서 영천 북안면 효리초입 정류장까지 도보 약 2.8km(35~40분) 이동.",
+    firstTime: "상시", lastTime: "상시", intervalText: "도보 이동 (2.8km)", operatingCompany: "도보 월경",
+    backupLines: ["영천 753번"], transferDiscount: "INTEGRATED"
+  },
+  { 
+    id: "R_WALK_CHUNGJU_MIREUK_F", routeNo: "충주 240번 / 246번", busType: "시내버스", 
+    fromStopId: "STOP_CHUNGBUK_04", toStopId: "STOP_CHUNGBUK_MIREUKRI", 
+    distanceKm: 24.5, durationMin: 38, intervalMin: 40, fare: 1650, operatingCity: "충북 충주시", 
+    tip: "충주터미널에서 수안보온천 경유 미륵리 종점 하차 → 하늘재 도보(3.0km)로 경북 문경 관음리(포암) 월경.",
+    firstTime: "06:15", lastTime: "20:40", intervalText: "35~50분", operatingCompany: "충주 삼화버스 / 충주교통",
+    backupLines: ["충주 246번"], transferDiscount: "CHUNGBUK_LOCAL"
+  },
+  { 
+    id: "R_WALK_CHUNGJU_MIREUK_R", routeNo: "충주 240번 / 246번", busType: "시내버스", 
+    fromStopId: "STOP_CHUNGBUK_MIREUKRI", toStopId: "STOP_CHUNGBUK_04", 
+    distanceKm: 24.5, durationMin: 38, intervalMin: 40, fare: 1650, operatingCity: "충북 충주시", 
+    tip: "수안보 미륵리에서 수안보온천 경유 충주터미널 방면 240/246번 탑승.",
+    firstTime: "06:55", lastTime: "21:20", intervalText: "35~50분", operatingCompany: "충주 삼화버스",
+    backupLines: ["충주 246번"], transferDiscount: "CHUNGBUK_LOCAL"
+  },
+  { 
+    id: "R_WALK_HANEULJAE_F", routeNo: "도보 이동 (하늘재 미륵리-포암 · 3.0km)", busType: "도보", isWalk: true,
+    fromStopId: "STOP_CHUNGBUK_MIREUKRI", toStopId: "STOP_GYEONGBUK_POAM", 
+    distanceKm: 3.0, durationMin: 40, intervalMin: 0, fare: 0, operatingCity: "충주시/문경시 (도경계)", 
+    tip: "나무위키 중부내륙 대표 도보 '미륵리-포암 도보'! 하늘재(계립령) 고갯길 약 3.0km(40분) 도보 월경.",
+    firstTime: "상시", lastTime: "상시", intervalText: "도보 이동 (3.0km)", operatingCompany: "도보 월경",
+    backupLines: ["수안보-문경 시외버스(비시내)"], transferDiscount: "INTEGRATED"
+  },
+  { 
+    id: "R_WALK_HANEULJAE_R", routeNo: "도보 이동 (하늘재 포암-미륵리 · 3.0km)", busType: "도보", isWalk: true,
+    fromStopId: "STOP_GYEONGBUK_POAM", toStopId: "STOP_CHUNGBUK_MIREUKRI", 
+    distanceKm: 3.0, durationMin: 40, intervalMin: 0, fare: 0, operatingCity: "문경시/충주시 (도경계)", 
+    tip: "문경 관음리(포암)에서 하늘재를 넘어 충주 수안보 미륵리까지 도보 약 3.0km(40분) 이동.",
+    firstTime: "상시", lastTime: "상시", intervalText: "도보 이동 (3.0km)", operatingCompany: "도보 월경",
+    backupLines: ["문경-수안보 시외버스"], transferDiscount: "INTEGRATED"
+  },
+  { 
+    id: "R_WALK_MUNGYEONG_POAM_F", routeNo: "문경 100번대 농어촌버스 (관음-문경)", busType: "농어촌버스", 
+    fromStopId: "STOP_GYEONGBUK_POAM", toStopId: "STOP_GYEONGBUK_MUNGYEONG", 
+    distanceKm: 23.5, durationMin: 36, intervalMin: 55, fare: 1500, operatingCity: "경북 문경시", 
+    tip: "관음리(포암) 정류장에서 문경읍 경유 점촌시내버스터미널 방면 문경 농어촌버스 탑승.",
+    firstTime: "06:50", lastTime: "19:50", intervalText: "50~70분", operatingCompany: "문경여객",
+    backupLines: ["문경새재 경유 노선"], transferDiscount: "GYEONGBUK_LOCAL"
+  },
+  { 
+    id: "R_WALK_MUNGYEONG_POAM_R", routeNo: "문경 100번대 농어촌버스 (문경-관음)", busType: "농어촌버스", 
+    fromStopId: "STOP_GYEONGBUK_MUNGYEONG", toStopId: "STOP_GYEONGBUK_POAM", 
+    distanceKm: 23.5, durationMin: 36, intervalMin: 55, fare: 1500, operatingCity: "경북 문경시", 
+    tip: "점촌시내버스터미널에서 문경읍·관음리(포암) 방면 농어촌버스 탑승.",
+    firstTime: "06:20", lastTime: "19:20", intervalText: "50~70분", operatingCompany: "문경여객",
+    backupLines: ["문경새재 경유 노선"], transferDiscount: "GYEONGBUK_LOCAL"
+  },
   { 
     id: "R_SIHEUNG_ANYANG_F", routeNo: "경기 900번 / 서울 5623번", busType: "일반시내버스", 
     fromStopId: "STOP_SIHEUNG_01", toStopId: "STOP_GYEONGGI_01", 

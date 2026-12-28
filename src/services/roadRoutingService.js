@@ -296,8 +296,10 @@ export async function fetchSegmentRoadPaths(segments, signal) {
       return;
     }
 
-    // 도보 접근 구간은 차량용 도로로 우회하지 않고 보행 연결선으로 처리
-    if (seg.isWalk || seg.busType === '도보') {
+    // 1.5km 이하 단거리 정류장 접근 도보는 짧은 연결선으로 처리 (1.5km 초과 월경 도보는 OSRM 실제 고갯길·도로 경로 조회)
+    const isWalkSeg = Boolean(seg.isWalk || seg.busType === '도보');
+    const directKm = calculateDistanceKm(wpCoords[0][0], wpCoords[0][1], wpCoords[wpCoords.length - 1][0], wpCoords[wpCoords.length - 1][1]);
+    if (isWalkSeg && directKm <= 1.5) {
       results[idx] = { coords: [wpCoords[0], wpCoords[wpCoords.length - 1]], source: 'walk', waypoints };
       return;
     }
@@ -305,17 +307,17 @@ export async function fetchSegmentRoadPaths(segments, signal) {
     // 출발~도착이 동일 좌표면 API 요청 불필요
     const first = wpCoords[0];
     const last = wpCoords[wpCoords.length - 1];
-    if (wpCoords.length === 2 && calculateDistanceKm(first[0], first[1], last[0], last[1]) < 0.05) {
-      results[idx] = { coords: wpCoords, source: 'osrm', waypoints };
+    if (wpCoords.length === 2 && directKm < 0.05) {
+      results[idx] = { coords: wpCoords, source: isWalkSeg ? 'walk' : 'osrm', waypoints };
       return;
     }
 
     const cached = memoryCache.get(key);
     if (cached && cached.length >= 2) {
-      results[idx] = { coords: cached, source: 'osrm', waypoints };
+      results[idx] = { coords: cached, source: isWalkSeg ? 'walk' : 'osrm', waypoints };
     } else {
-      results[idx] = { coords: wpCoords, source: 'fallback', waypoints };
-      uncachedIndices.push({ idx, key, wpCoords, waypoints });
+      results[idx] = { coords: wpCoords, source: isWalkSeg ? 'walk' : 'fallback', waypoints };
+      uncachedIndices.push({ idx, key, wpCoords, waypoints, isWalkSeg });
     }
   });
 
@@ -387,7 +389,7 @@ export async function fetchSegmentRoadPaths(segments, signal) {
           if (mergedCoords.length >= 2) {
             results[item.idx] = {
               coords: mergedCoords,
-              source: 'osrm',
+              source: item.isWalkSeg ? 'walk' : 'osrm',
               waypoints: item.waypoints
             };
             memoryCache.set(item.key, mergedCoords);

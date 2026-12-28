@@ -60,6 +60,7 @@ export function findCityBusRoutes(startInput, endInput, option = "FASTEST", depa
 
     const minTransferPath = runDijkstraOnRealRoutes(startHub.id, endHub.id, "MIN_TRANSFERS", []);
     const namuJungbuPath = isSeoulToBusan ? runNamuJungbuDaytripPath(startHub.id, endHub.id) : null;
+    const namuWalkJumpPath = isSeoulToBusan ? runNamuWalkJumpPath(startHub.id, endHub.id) : null;
     const gyeongbuClassicPath = isSeoulToBusan ? runGyeongbuClassicPath(startHub.id, endHub.id) : null;
     const chuncheonPath = isSeoulToBusan ? runChuncheonDetourPath(startHub.id, endHub.id) : null;
     const donghaePath = isSeoulToBusan ? runDonghaePath(startHub.id, endHub.id) : null;
@@ -75,6 +76,15 @@ export function findCityBusRoutes(startInput, endInput, option = "FASTEST", depa
           title: `${sStop.name} → ${eStop.name} 나무위키 중부선 24시간 당일치기 정석`,
           tag: "⚡ Top 1: 나무위키 중부선 당일치기 정석 (24시간 이내)",
           graphPath: namuJungbuPath,
+          fareDiscount: 0
+        });
+      }
+      if (namuWalkJumpPath) {
+        rawCandidates.push({
+          id: "R_TOP_WALK",
+          title: `${sStop.name} → ${eStop.name} 도보 점프 연계 (배티고개 3.4km · 아화 2.8km)`,
+          tag: "🚶 도보 연계: 배티고개·효리-아화 4km 이내 도보 포함",
+          graphPath: namuWalkJumpPath,
           fareDiscount: 0
         });
       }
@@ -294,6 +304,7 @@ function buildRouteObject({
       realSegments.push({
         routeNo,
         busType,
+        isWalk: Boolean(route.isWalk || busType === "도보"),
         fromStop: from ? from.name : route.fromStopId,
         fromCity: from ? from.city : "",
         fromCoords: from ? [from.lat, from.lng] : [37.5559, 126.9723],
@@ -417,8 +428,8 @@ function buildRouteObject({
   const startTimeText = `${formatMinutesToHHMM(initialDepMinutes)} 출발`;
 
   const finalSegments = realSegments.map((seg, idx) => {
-    // 계획된 시내버스 여행 시간표 연계 기준 대기시간 (배차 간격이 긴 농어촌버스는 사전 시간표 맞춤 환승으로 최대 18분 캡)
-    let baseWait = idx === 0 ? 0 : (seg.intervalMin ? Math.min(18, Math.max(3, Math.floor(seg.intervalMin / 2))) : 8);
+    // 계획된 시내버스 여행 시간표 연계 기준 대기시간 (도보 구간은 대기 0분, 농어촌버스는 최대 18분 캡)
+    let baseWait = (idx === 0 || seg.isWalk) ? 0 : (seg.intervalMin ? Math.min(18, Math.max(3, Math.floor(seg.intervalMin / 2))) : 8);
     let wait = baseWait;
     let serviceNote = "";
 
@@ -719,6 +730,24 @@ function runNamuJungbuDaytripPath(startHubId, endHubId) {
 
   if (p1 && p2 && p3 && p4 && p5 && p6 && p7) {
     return [...p1, ...p2, ...p3, ...p4, ...p5, ...p6, ...p7];
+  }
+  return null;
+}
+
+function runNamuWalkJumpPath(startHubId, endHubId) {
+  // 나무위키 [시내버스 여행/도보] 4km 이내 도보 점프 연계 루트: 배티고개 도보(3.4km) + 효리-아화 도보(2.8km)
+  const p1 = runDijkstraOnRealRoutes(startHubId, "STOP_SEOUL_02", "FASTEST");
+  const p2 = runDijkstraOnRealRoutes("STOP_SEOUL_02", "STOP_GYEONGGI_ANSEONG", "FASTEST");
+  const p3 = runDijkstraOnRealRoutes("STOP_GYEONGGI_ANSEONG", "STOP_GYEONGGI_SANGJUNG", "FASTEST");
+  const p4 = runDijkstraOnRealRoutes("STOP_GYEONGGI_SANGJUNG", "STOP_CHUNGBUK_BAETI", "FASTEST");
+  const p5 = runDijkstraOnRealRoutes("STOP_CHUNGBUK_BAETI", "STOP_CHUNGBUK_CHEONGSAN", "FASTEST");
+  const p6 = runDijkstraOnRealRoutes("STOP_CHUNGBUK_CHEONGSAN", "STOP_GYEONGBUK_04", "FASTEST");
+  const p7 = runDijkstraOnRealRoutes("STOP_GYEONGBUK_04", "STOP_GYEONGBUK_HYORI", "FASTEST");
+  const p8 = runDijkstraOnRealRoutes("STOP_GYEONGBUK_HYORI", "STOP_GYEONGBUK_05", "FASTEST");
+  const p9 = runDijkstraOnRealRoutes("STOP_GYEONGBUK_05", endHubId, "FASTEST");
+
+  if (p1 && p2 && p3 && p4 && p5 && p6 && p7 && p8 && p9) {
+    return [...p1, ...p2, ...p3, ...p4, ...p5, ...p6, ...p7, ...p8, ...p9];
   }
   return null;
 }
