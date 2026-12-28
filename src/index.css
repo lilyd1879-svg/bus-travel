@@ -877,6 +877,11 @@ button, input, select, textarea {
   color: #ffffff;
 }
 
+.bus-tone-walk {
+  background: #64748b;
+  color: #ffffff;
+}
+
 .arrow-sep {
   color: #94a3b8;
   font-size: 0.68rem;

@@ -13,7 +13,8 @@ const BUS_TONE_HEX = {
   'bus-tone-branch': '#1b8a4b',
   'bus-tone-express': '#d63638',
   'bus-tone-free': '#0f766e',
-  'bus-tone-night': '#334155'
+  'bus-tone-night': '#334155',
+  'bus-tone-walk': '#64748b'
 };
 
 function getSegmentColor(seg) {
@@ -233,13 +234,14 @@ export default function MapView({
       const coords = roadSeg && Array.isArray(roadSeg.coords) && roadSeg.coords.length >= 2
         ? roadSeg.coords
         : [fromLatLng, toLatLng];
+      const isWalkSeg = Boolean(seg.isWalk || seg.busType === '도보' || roadSeg?.source === 'walk');
       const isActualRoad = roadSeg?.source === 'osrm';
-      const color = getSegmentColor(seg);
+      const color = isWalkSeg ? '#64748b' : getSegmentColor(seg);
 
       coords.forEach((pt) => allBoundsPoints.push(pt));
 
       // 외곽선(Casing) Polyline — 도로 위 시인성 확보
-      if (isActualRoad) {
+      if (isActualRoad && !isWalkSeg) {
         L.polyline(coords, {
           color: '#ffffff',
           weight: 7.5,
@@ -250,18 +252,18 @@ export default function MapView({
         }).addTo(layerGroup);
       }
 
-      // 본 노선 Polyline (실제 도로 = 실선, 로딩/오프라인 대체 = 점선)
+      // 본 노선 Polyline (실제 도로 = 실선, 도보 = 회색 점선, 로딩/오프라인 대체 = 점선)
       const mainLine = L.polyline(coords, {
         color,
-        weight: isActualRoad ? 4.5 : 3,
-        opacity: isActualRoad ? 0.95 : 0.65,
-        dashArray: isActualRoad ? null : '6, 8',
+        weight: isWalkSeg ? 3.5 : (isActualRoad ? 4.5 : 3),
+        opacity: isWalkSeg ? 0.85 : (isActualRoad ? 0.95 : 0.65),
+        dashArray: isWalkSeg ? '4, 7' : (isActualRoad ? null : '6, 8'),
         lineCap: 'round',
         lineJoin: 'round'
       }).addTo(layerGroup);
 
-      const fareLabel = seg.fare > 0 ? `${seg.fare.toLocaleString()}원` : '환승/무료';
-      const roadBadge = isActualRoad ? '실제 도로 경로' : '직선 참고선';
+      const fareLabel = isWalkSeg ? '도보 (0원)' : (seg.fare > 0 ? `${seg.fare.toLocaleString()}원` : '환승/무료');
+      const roadBadge = isWalkSeg ? '도보 이동' : (isActualRoad ? '실제 도로 경로' : '직선 참고선');
       mainLine.bindTooltip(
         `<b>${seg.routeNo}</b> (${roadBadge})<br/>${seg.fromStop} → ${seg.toStop}<br/>${seg.durationMin}분 · ${seg.distanceKm}km · ${fareLabel}`,
         { sticky: true, direction: 'top', opacity: 0.95 }

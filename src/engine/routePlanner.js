@@ -211,20 +211,21 @@ function buildRouteObject({
     const walkMin = nearestStartInfo.walkMin;
     const city = sStop.city || startHub.city || "출발지 구간";
 
-    let busNo = getRealLocalBusNo(city, sStop.name, startHub.name);
-    let busType = getBusTypeForNo(busNo);
-    let fare = 1400;
-    let operatingCompany = getOperatingCompanyForCity(city);
-    let backupLines = getBackupLinesForCity(city, busNo);
+    const isWalkLink = distM <= 1500;
+    let busNo = isWalkLink ? "도보 이동" : getRealLocalBusNo(city, sStop.name, startHub.name);
+    let busType = isWalkLink ? "도보" : getBusTypeForNo(busNo);
+    let fare = isWalkLink ? 0 : 1400;
+    let operatingCompany = isWalkLink ? "도보 접근" : getOperatingCompanyForCity(city);
+    let backupLines = isWalkLink ? [] : getBackupLinesForCity(city, busNo);
 
     let tip = "";
     let durationMin = 5;
     if (distM < 300) {
-      tip = `🚏 출발 정류소 [${startHub.name}] 바로 앞 승차 후 ${busNo} 탑승`;
-      durationMin = 5;
+      tip = `🚏 출발 정류소 [${startHub.name}] 도보 ${Math.max(1, walkMin)}분 (${distM}m) 이동`;
+      durationMin = Math.max(2, walkMin);
     } else if (distM <= 1500) {
-      tip = `🚶 지정 위치에서 인근 정류소 [${startHub.name}]까지 도보 ${walkMin}분 (${distM}m) 이동 후 ${busNo} 탑승`;
-      durationMin = walkMin + 3;
+      tip = `🚶 지정 위치에서 인근 정류소 [${startHub.name}]까지 도보 ${walkMin}분 (${distM}m) 이동`;
+      durationMin = Math.max(3, walkMin);
     } else {
       const transitMin = Math.max(6, Math.round((distM / 1000) * 2.5));
       tip = `🚌 출발지 [${sStop.name}]에서 관내 시내/마을버스 ${busNo} 탑승 → [${startHub.name}] 환승 거점 이동 (약 ${transitMin}분 소요)`;
@@ -236,6 +237,7 @@ function buildRouteObject({
     realSegments.push({
       routeNo: busNo,
       busType,
+      isWalk: isWalkLink,
       fromStop: sStop.name,
       fromCity: city,
       fromCoords: [sLat, sLng],
@@ -247,9 +249,9 @@ function buildRouteObject({
       fare,
       tip,
       operatingCity: city,
-      firstTime: startHubRef?.firstTime || "첫차 확인 필요",
-      lastTime: startHubRef?.lastTime || "막차 확인 필요",
-      intervalText: distM <= 1500 ? "도보 이동" : (startHubRef?.intervalText || "관내 시간표 확인"),
+      firstTime: isWalkLink ? "상시" : (startHubRef?.firstTime || "첫차 확인 필요"),
+      lastTime: isWalkLink ? "상시" : (startHubRef?.lastTime || "막차 확인 필요"),
+      intervalText: isWalkLink ? "도보 이동" : (startHubRef?.intervalText || "관내 시간표 확인"),
       operatingCompany,
       backupLines,
       transferDiscount: "INTEGRATED"
@@ -323,19 +325,20 @@ function buildRouteObject({
     const walkMin = nearestEndInfo.walkMin;
     const city = eStop.city || endHub.city || "도착지 구간";
 
-    let busNo = getRealLocalBusNo(city, eStop.name, endHub.name);
-    let busType = getBusTypeForNo(busNo);
-    let operatingCompany = getOperatingCompanyForCity(city);
-    let backupLines = getBackupLinesForCity(city, busNo);
+    const isWalkLink = distM <= 1500;
+    let busNo = isWalkLink ? "도보 이동" : getRealLocalBusNo(city, eStop.name, endHub.name);
+    let busType = isWalkLink ? "도보" : getBusTypeForNo(busNo);
+    let operatingCompany = isWalkLink ? "도보 접근" : getOperatingCompanyForCity(city);
+    let backupLines = isWalkLink ? [] : getBackupLinesForCity(city, busNo);
 
     let tip = "";
     let durationMin = 5;
     if (distM < 300) {
-      tip = `🏁 목적지 인근 정류소 [${endHub.name}] 하차 후 바로 도착`;
-      durationMin = 5;
+      tip = `🏁 목적지 인근 정류소 [${endHub.name}] 하차 후 도보 ${Math.max(1, walkMin)}분 (${distM}m)`;
+      durationMin = Math.max(2, walkMin);
     } else if (distM <= 1500) {
       tip = `🏁 [${endHub.name}] 하차 후 최종 목적지 [${eStop.name}]까지 도보 ${walkMin}분 (${distM}m) 이동`;
-      durationMin = walkMin + 3;
+      durationMin = Math.max(3, walkMin);
     } else {
       const transitMin = Math.max(6, Math.round((distM / 1000) * 2.5));
       tip = `🚌 [${endHub.name}] 환승 거점에서 관내 시내/마을버스 ${busNo} 환승 탑승 → [${eStop.name}] 도착 (약 ${transitMin}분 소요)`;
@@ -347,6 +350,7 @@ function buildRouteObject({
     realSegments.push({
       routeNo: busNo,
       busType,
+      isWalk: isWalkLink,
       fromStop: endHub.name,
       fromCity: endHub.city,
       fromCoords: [endHub.lat, endHub.lng],
@@ -358,9 +362,9 @@ function buildRouteObject({
       fare: 0,
       tip,
       operatingCity: city,
-      firstTime: endHubRef?.firstTime || "첫차 확인 필요",
-      lastTime: endHubRef?.lastTime || "막차 확인 필요",
-      intervalText: distM <= 1500 ? "도보 이동" : (endHubRef?.intervalText || "관내 시간표 확인"),
+      firstTime: isWalkLink ? "상시" : (endHubRef?.firstTime || "첫차 확인 필요"),
+      lastTime: isWalkLink ? "상시" : (endHubRef?.lastTime || "막차 확인 필요"),
+      intervalText: isWalkLink ? "도보 이동" : (endHubRef?.intervalText || "관내 시간표 확인"),
       operatingCompany,
       backupLines,
       transferDiscount: "INTEGRATED"

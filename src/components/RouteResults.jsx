@@ -8,6 +8,7 @@ function cleanTag(tag) {
 
 export function getBusToneClass(seg) {
   if (!seg) return 'bus-tone-trunk';
+  if (seg.isWalk || seg.busType === '도보') return 'bus-tone-walk';
   const type = `${seg.busType || ''} ${seg.routeNo || ''}`;
   if (seg.isFreePolicyBus || (seg.fare === 0 && type.includes('무료'))) return 'bus-tone-free';
   if (/심야|\bN\d/.test(type)) return 'bus-tone-night';

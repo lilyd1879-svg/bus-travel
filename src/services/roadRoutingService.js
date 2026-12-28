@@ -296,6 +296,12 @@ export async function fetchSegmentRoadPaths(segments, signal) {
       return;
     }
 
+    // 도보 접근 구간은 차량용 도로로 우회하지 않고 보행 연결선으로 처리
+    if (seg.isWalk || seg.busType === '도보') {
+      results[idx] = { coords: [wpCoords[0], wpCoords[wpCoords.length - 1]], source: 'walk', waypoints };
+      return;
+    }
+
     // 출발~도착이 동일 좌표면 API 요청 불필요
     const first = wpCoords[0];
     const last = wpCoords[wpCoords.length - 1];
@@ -400,7 +406,7 @@ export async function fetchSegmentRoadPaths(segments, signal) {
     }
   }
 
-  const osrmCount = results.filter((r) => r && r.source === 'osrm').length;
+  const osrmCount = results.filter((r) => r && (r.source === 'osrm' || r.source === 'walk')).length;
 
   return {
     segments: results,
