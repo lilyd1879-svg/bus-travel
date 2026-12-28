@@ -342,7 +342,7 @@ function getRawRouteTrajectoryList(routeNo) {
   if (cleanNo.includes("급행9")) {
     return ["북구 동호동", "칠곡경대병원역", "효령면", "군위버스터미널", "군위군청"];
   }
-  if ((cleanNo.includes("김천") || cleanNo.includes("구미")) && hasExactBusNumber(cleanNo, "555")) {
+  if ((cleanNo.includes("김천") || cleanNo.includes("구미")) && (hasExactBusNumber(cleanNo, "555-1") || hasExactBusNumber(cleanNo, "555"))) {
     return ["김천역", "아포읍", "구미역"];
   }
   if ((cleanNo.includes("구미") || cleanNo.includes("칠곡")) && hasExactBusNumber(cleanNo, "111")) {
@@ -364,16 +364,40 @@ function getRawRouteTrajectoryList(routeNo) {
     return ["경주 서면 아화", "건천읍", "경주고속버스터미널"];
   }
   if (cleanNo.includes("경주") && hasExactBusNumber(cleanNo, "500")) {
-    return ["경주고속버스터미널", "내남면", "울산 언양터미널"];
+    return ["경주고속버스터미널", "내남면", "울산 봉계 정류장"];
+  }
+  if (cleanNo.includes("울산") && hasExactBusNumber(cleanNo, "313")) {
+    return ["울산 봉계 정류장", "두서면", "언양임시공용버스터미널"];
+  }
+  if (cleanNo.includes("울산") && (hasExactBusNumber(cleanNo, "1127") || cleanNo.includes("2100"))) {
+    return ["울산 롯데백화점.삼산동", "공업탑", "웅촌", "웅상", "부산 노포역"];
   }
   if (cleanNo.includes("울산") && hasExactBusNumber(cleanNo, "1713")) {
-    return ["울산 언양터미널", "웅상", "부산 노포역"];
+    return ["언양임시공용버스터미널", "신복환승센터", "공업탑", "울산 롯데백화점.삼산동"];
   }
   if (cleanNo.includes("서울") && hasExactBusNumber(cleanNo, "150")) {
-    return ["서울역 (버스환승센터)", "숭례문", "숙대입구역", "삼각지역", "신용산역", "노량진역", "신림역", "시흥사거리", "안양역 버스정류장"];
+    return ["서울역 (버스환승센터)", "숭례문", "숙대입구역", "삼각지역", "신용산역", "노량진역", "신림역", "시흥사거리"];
+  }
+  if (cleanNo.includes("안성") && hasExactBusNumber(cleanNo, "4401")) {
+    return ["강남역", "양재역", "공도", "한경국립대학교", "안성종합버스터미널"];
+  }
+  if (cleanNo.includes("청주") && hasExactBusNumber(cleanNo, "711")) {
+    return ["진천종합버스터미널", "오창", "율량동", "청주 상당산성.육거리시장"];
+  }
+  if (cleanNo.includes("청주") && hasExactBusNumber(cleanNo, "211")) {
+    return ["청주 상당산성.육거리시장", "낭성면", "미원터미널"];
+  }
+  if (cleanNo.includes("보은") && hasExactBusNumber(cleanNo, "410")) {
+    return ["보은버스터미널", "마로면", "청산버스터미널"];
+  }
+  if (cleanNo.includes("영동") && hasExactBusNumber(cleanNo, "510")) {
+    return ["청산버스터미널", "용산면", "영동역"];
   }
   if (cleanNo.includes("부산") && hasExactBusNumber(cleanNo, "50")) {
-    return ["부산 노포역", "범어사입구", "부산대역", "동래역", "서면역", "부산역"];
+    return ["부산 노포역", "범어사입구", "부산대역", "부산 동래역"];
+  }
+  if (cleanNo.includes("부산") && hasExactBusNumber(cleanNo, "43")) {
+    return ["부산 동래역", "교대역", "서면역", "부산역"];
   }
   if ((cleanNo.includes("세종") || cleanNo.includes("대전")) && (cleanNo.includes("B1") || hasExactBusNumber(cleanNo, "601"))) {
     return ["수왕리", "조치원버스터미널", "정부세종청사", "세종터미널", "반석역"];

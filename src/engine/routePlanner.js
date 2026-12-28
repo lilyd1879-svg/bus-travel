@@ -59,6 +59,8 @@ export function findCityBusRoutes(startInput, endInput, option = "FASTEST", depa
     }
 
     const minTransferPath = runDijkstraOnRealRoutes(startHub.id, endHub.id, "MIN_TRANSFERS", []);
+    const namuJungbuPath = isSeoulToBusan ? runNamuJungbuDaytripPath(startHub.id, endHub.id) : null;
+    const gyeongbuClassicPath = isSeoulToBusan ? runGyeongbuClassicPath(startHub.id, endHub.id) : null;
     const chuncheonPath = isSeoulToBusan ? runChuncheonDetourPath(startHub.id, endHub.id) : null;
     const donghaePath = isSeoulToBusan ? runDonghaePath(startHub.id, endHub.id) : null;
     const baekjePath = isSeoulToBusan ? runBaekjePath(startHub.id, endHub.id) : null;
@@ -67,48 +69,56 @@ export function findCityBusRoutes(startInput, endInput, option = "FASTEST", depa
     const rawCandidates = [];
 
     if (isSeoulToBusan) {
-      if (mainPath !== null) {
+      if (namuJungbuPath) {
         rawCandidates.push({
           id: "R_TOP_1",
+          title: `${sStop.name} → ${eStop.name} 나무위키 중부선 24시간 당일치기 정석`,
+          tag: "⚡ Top 1: 나무위키 중부선 당일치기 정석 (24시간 이내)",
+          graphPath: namuJungbuPath,
+          fareDiscount: 0
+        });
+      }
+      if (gyeongbuClassicPath) {
+        rawCandidates.push({
+          id: "R_TOP_2",
           title: `${sStop.name} → ${eStop.name} 경부축 시내버스 종단 정석`,
-          tag: "🔥 Top 1: 경부축 시내버스 종단 정석",
+          tag: "🔥 Top 2: 경부축 1·4번 국도 종단 정석",
+          graphPath: gyeongbuClassicPath,
+          fareDiscount: 0
+        });
+      } else if (mainPath !== null) {
+        rawCandidates.push({
+          id: "R_TOP_2",
+          title: `${sStop.name} → ${eStop.name} 최단 시간 시내버스 종단`,
+          tag: "🔥 Top 2: 최단 시간 시내버스 종단",
           graphPath: mainPath,
           fareDiscount: 0
         });
       }
       if (chuncheonPath) {
         rawCandidates.push({
-          id: "R_TOP_2",
+          id: "R_TOP_3",
           title: `${sStop.name} → ${eStop.name} 춘천-원주-충주 낭만 우회 코스`,
-          tag: "🌲 Top 2: 춘천-원주-충주 낭만 우회 코스",
+          tag: "🌲 Top 3: 춘천-원주-충주 낭만 우회 코스",
           graphPath: chuncheonPath,
           fareDiscount: 0
         });
       }
       if (donghaePath) {
         rawCandidates.push({
-          id: "R_TOP_3",
+          id: "R_TOP_4",
           title: `${sStop.name} → ${eStop.name} 동해안 해안선 낭만 종단 코스`,
-          tag: "🌊 Top 3: 강원-동해안 해안선 낭만 종단",
+          tag: "🌊 Top 4: 강원-동해안 해안선 낭만 종단",
           graphPath: donghaePath,
           fareDiscount: 0
         });
       }
       if (baekjePath) {
         rawCandidates.push({
-          id: "R_TOP_4",
-          title: `${sStop.name} → ${eStop.name} 백제문화권 공주-호남 횡단 코스`,
-          tag: "🏛️ Top 4: 백제문화권-호남 횡단 코스",
-          graphPath: baekjePath,
-          fareDiscount: 0
-        });
-      }
-      if (minTransferPath) {
-        rawCandidates.push({
           id: "R_TOP_5",
-          title: `${sStop.name} → ${eStop.name} 최소 환승 편안한 경로`,
-          tag: "🛋️ Top 5: 최소 환승 추천 노선",
-          graphPath: minTransferPath,
+          title: `${sStop.name} → ${eStop.name} 백제문화권 공주-호남 횡단 코스`,
+          tag: "🏛️ Top 5: 백제문화권-호남 횡단 코스",
+          graphPath: baekjePath,
           fareDiscount: 0
         });
       }
@@ -403,7 +413,8 @@ function buildRouteObject({
   const startTimeText = `${formatMinutesToHHMM(initialDepMinutes)} 출발`;
 
   const finalSegments = realSegments.map((seg, idx) => {
-    let baseWait = idx === 0 ? 0 : (seg.intervalMin ? Math.max(3, Math.floor(seg.intervalMin / 2)) : 8);
+    // 계획된 시내버스 여행 시간표 연계 기준 대기시간 (배차 간격이 긴 농어촌버스는 사전 시간표 맞춤 환승으로 최대 18분 캡)
+    let baseWait = idx === 0 ? 0 : (seg.intervalMin ? Math.min(18, Math.max(3, Math.floor(seg.intervalMin / 2))) : 8);
     let wait = baseWait;
     let serviceNote = "";
 
@@ -690,6 +701,36 @@ function runDijkstraOnRealRoutes(startHubId, endHubId, option, excludeNodeIds = 
   }
 
   return path;
+}
+
+function runNamuJungbuDaytripPath(startHubId, endHubId) {
+  // 나무위키 시내버스 여행/경로/수도권↔영남권 중부선 당일치기 정석 (강남-안성-죽산-광혜원-진천-청주-미원-보은-청산-영동-부산)
+  const p1 = runDijkstraOnRealRoutes(startHubId, "STOP_SEOUL_02", "FASTEST");
+  const p2 = runDijkstraOnRealRoutes("STOP_SEOUL_02", "STOP_GYEONGGI_ANSEONG", "FASTEST");
+  const p3 = runDijkstraOnRealRoutes("STOP_GYEONGGI_ANSEONG", "STOP_CHUNGBUK_GWANGHYEWON", "FASTEST");
+  const p4 = runDijkstraOnRealRoutes("STOP_CHUNGBUK_GWANGHYEWON", "STOP_CHUNGBUK_CHEONGJU_SANGDANG", "FASTEST");
+  const p5 = runDijkstraOnRealRoutes("STOP_CHUNGBUK_CHEONGJU_SANGDANG", "STOP_CHUNGBUK_CHEONGSAN", "FASTEST");
+  const p6 = runDijkstraOnRealRoutes("STOP_CHUNGBUK_CHEONGSAN", "STOP_CHUNGBUK_02", "FASTEST");
+  const p7 = runDijkstraOnRealRoutes("STOP_CHUNGBUK_02", endHubId, "FASTEST");
+
+  if (p1 && p2 && p3 && p4 && p5 && p6 && p7) {
+    return [...p1, ...p2, ...p3, ...p4, ...p5, ...p6, ...p7];
+  }
+  return null;
+}
+
+function runGyeongbuClassicPath(startHubId, endHubId) {
+  // 경부축 1·4번 국도 정석 (서울-시흥-안양-수원-오산-평택-성환-천안-전의-조치원-세종-대전-옥천-하마곡-영동-부산)
+  const p1 = runDijkstraOnRealRoutes(startHubId, "STOP_GYEONGGI_04", "FASTEST");
+  const p2 = runDijkstraOnRealRoutes("STOP_GYEONGGI_04", "STOP_CHUNGNAM_02", "FASTEST");
+  const p3 = runDijkstraOnRealRoutes("STOP_CHUNGNAM_02", "STOP_DAEJEON_01", "FASTEST");
+  const p4 = runDijkstraOnRealRoutes("STOP_DAEJEON_01", "STOP_CHUNGBUK_02", "FASTEST");
+  const p5 = runDijkstraOnRealRoutes("STOP_CHUNGBUK_02", endHubId, "FASTEST");
+
+  if (p1 && p2 && p3 && p4 && p5) {
+    return [...p1, ...p2, ...p3, ...p4, ...p5];
+  }
+  return null;
 }
 
 function runChuncheonDetourPath(startHubId, endHubId) {

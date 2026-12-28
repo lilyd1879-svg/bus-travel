@@ -115,6 +115,11 @@ export const BUS_STOPS = [
   { id: "STOP_CHUNGBUK_JECHEON", name: "제천시외버스터미널 앞 정류장", city: "제천시", region: "충청권", lat: 37.1327, lng: 128.2047, isHub: true, desc: "충주·원주·단양·영월 연계 충북 동북부 허브" },
   { id: "STOP_CHUNGBUK_DANYANG", name: "단양버스터미널 앞 정류장", city: "단양군", region: "충청권", lat: 36.9845, lng: 128.3691, isHub: true, desc: "제천·영월·영주 연계 소백산권 농어촌버스" },
   { id: "STOP_CHUNGBUK_BOEUN", name: "보은버스터미널 앞 정류장", city: "보은군", region: "충청권", lat: 36.4892, lng: 127.7295, isHub: true, desc: "청주·옥천·속리산 연계 충북 중남부 거점" },
+  { id: "STOP_GYEONGGI_JUKSAN", name: "죽산터미널 앞 정류장", city: "경기도 안성시 죽산면", region: "수도권", lat: 37.0725, lng: 127.4222, isHub: true, desc: "안성 370번 및 충북 진천 광혜원행 안성 17번 월경 노선 환승 거점" },
+  { id: "STOP_CHUNGBUK_GWANGHYEWON", name: "광혜원터미널 정류장", city: "충북 진천군 광혜원면", region: "충청권", lat: 36.9936, lng: 127.4418, isHub: true, desc: "경기도 안성 17번과 충북 진천 500/511번이 만나는 중부선 당일치기 핵심 접점" },
+  { id: "STOP_CHUNGBUK_MIWON", name: "미원터미널 앞 정류장", city: "충북 청주시 상당구 미원면", region: "충청권", lat: 36.6382, lng: 127.6581, isHub: true, desc: "청주 211번과 보은군 농어촌버스가 연계되는 청주-보은 환승 거점" },
+  { id: "STOP_CHUNGBUK_CHEONGSAN", name: "청산버스터미널 정류장", city: "충북 옥천군 청산면", region: "충청권", lat: 36.3422, lng: 127.7918, isHub: true, desc: "보은 410번과 영동 510번이 만나는 중부선 당일치기 충북 남부 핵심 환승점" },
+  { id: "STOP_ULSAN_BONGYE", name: "울산 봉계 정류장", city: "울산광역시 울주군 두동면", region: "영남권", lat: 35.6728, lng: 129.1802, isHub: true, desc: "경주 500번 종점이자 울산 313번(언양 방면) 환승 접점" },
   { id: "STOP_CHUNGBUK_GOESAN", name: "괴산버스터미널 앞 정류장", city: "괴산군", region: "충청권", lat: 36.8153, lng: 127.7873, isHub: true, desc: "충주·청주·문경 연계 농어촌버스" },
   { id: "STOP_CHUNGBUK_EUMSEONG", name: "음성버스터미널 앞 정류장", city: "음성군", region: "충청권", lat: 36.9403, lng: 127.6907, isHub: true, desc: "충주·청주·이천 연계 충북 북서부" },
 

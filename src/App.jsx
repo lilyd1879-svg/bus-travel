@@ -25,7 +25,9 @@ export default function App() {
     return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   };
 
-  const [departureTime, setDepartureTime] = useState(getNowTimeStr());
+  const [departureTime, setDepartureTime] = useState(
+    PRESET_TRIPS[0]?.recommendedDepartureTime || getNowTimeStr()
+  );
   const [activePresetTrip, setActivePresetTrip] = useState(PRESET_TRIPS[0]);
 
   const [routes, setRoutes] = useState([]);
@@ -93,9 +95,13 @@ export default function App() {
   const handleSelectPreset = (preset) => {
     setActivePresetTrip(preset);
     if (!preset) return;
+    const nextTime = preset.recommendedDepartureTime || departureTime;
+    if (preset.recommendedDepartureTime) {
+      setDepartureTime(preset.recommendedDepartureTime);
+    }
     setStartStopInput(preset.startStopId);
     setEndStopInput(preset.endStopId);
-    handleSearchRoutes(preset.startStopId, preset.endStopId, departureTime);
+    handleSearchRoutes(preset.startStopId, preset.endStopId, nextTime);
   };
 
   const handleMapLocationSelect = useCallback((arg1, arg2, arg3, arg4) => {
