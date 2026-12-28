@@ -2,7 +2,8 @@
  * 국토교통부 (TAGO) 공공데이터 포털 API 연동 및 내장 노선 메타데이터 조회 모듈
  */
 
-export const DEFAULT_SERVICE_KEY = import.meta.env?.VITE_TAGO_API_KEY || "";
+// 프로덕션 번들(GitHub Pages 공개 배포)에 개인 API 키가 인라인 유출되지 않도록 DEV 환경에서만 .env.local 키 사용
+export const DEFAULT_SERVICE_KEY = import.meta.env?.DEV ? (import.meta.env?.VITE_TAGO_API_KEY || "") : "";
 const STORAGE_KEY = "TAGO_API_SERVICE_KEY";
 
 export function getStoredApiKey() {
@@ -237,6 +238,162 @@ export async function fetchRealtimeBusArrival(cityCode, nodeId) {
     console.warn("[tagoApi] 실시간 도착정보 조회 실패:", err);
     return { success: false, error: err.message, items: [] };
   }
+}
+
+const tagoRouteStopsCache = new Map();
+
+/**
+ * 세그먼트의 도시명과 노선명에서 TAGO 공식 도시코드(cityCode)와 순수 버스번호 추출
+ * (서울특별시 11은 TAGO 버스노선정보 미지원으로 null 반환하여 내장 경유지 사용)
+ */
+export function resolveTagoCityAndRouteNo(operatingCity, routeNo) {
+  if (!routeNo) return null;
+  const primaryRoute = routeNo.split(/\s+\/\s+|\s+→\s+/)[0].trim();
+
+  // 버스 번호 추출 (예: "대전 607번 (대전-옥천)" -> "607", "김천 555-1번" -> "555-1", "대전 B1번" -> "B1")
+  const numMatch = primaryRoute.match(/([A-Z]?\d+(?:-\d+)?)\s*번?/i);
+  if (!numMatch) return null;
+  const cleanRouteNo = numMatch[1].toUpperCase();
+
+  // 노선명 앞 도시 접두사 우선, 없으면 operatingCity에서 매칭
+  const searchText = `${primaryRoute} ${operatingCity || ""}`;
+  let matchedCityCode = null;
+
+  // 긴 도시명부터 매칭 (예: "경기광주" vs "광주", "경남고성" vs "고성")
+  const sortedKeys = Object.keys(CITY_CODES).sort((a, b) => b.length - a.length);
+  for (const cityKey of sortedKeys) {
+    if (cityKey === "서울") continue; // 서울은 TAGO BusRouteInfoInqireService 미지원
+    if (searchText.includes(cityKey)) {
+      matchedCityCode = CITY_CODES[cityKey];
+      break;
+    }
+  }
+
+  if (!matchedCityCode || matchedCityCode === 11) return null;
+  return { cityCode: matchedCityCode, routeNo: cleanRouteNo };
+}
+
+function approxDistSq(lat1, lng1, lat2, lng2) {
+  const dLat = lat1 - lat2;
+  const dLng = (lng1 - lng2) * 0.8;
+  return dLat * dLat + dLng * dLng;
+}
+
+/**
+ * 국토교통부 TAGO BusRouteInfoInqireService 공식 API로 노선별 실제 경유 정류소 좌표열 조회
+ * 1) /getRouteNoList 로 공식 routeid 조회
+ * 2) /getRouteAcctoThrghSttnList 로 전체 경유 정류소(nodenm, gpslati, gpslong) 조회
+ * 3) 승차(fromCoords) ~ 하차(toCoords) 구간만 정확히 슬라이싱하여 반환
+ */
+export async function fetchTagoOfficialSegmentStops(seg, signal, explicitKey = null) {
+  const serviceKey = explicitKey || getStoredApiKey();
+  if (!serviceKey || !seg || seg.isWalk || seg.busType === '도보') return null;
+
+  const resolved = resolveTagoCityAndRouteNo(seg.operatingCity, seg.routeNo);
+  if (!resolved) return null;
+
+  const { cityCode, routeNo } = resolved;
+  const cacheKey = `${cityCode}:${routeNo}`;
+
+  let allStops = tagoRouteStopsCache.get(cacheKey);
+
+  if (!allStops) {
+    try {
+      const listUrl = `https://apis.data.go.kr/1613000/BusRouteInfoInqireService/getRouteNoList?serviceKey=${encodeURIComponent(serviceKey)}&cityCode=${cityCode}&routeNo=${encodeURIComponent(routeNo)}&_type=json&numOfRows=15`;
+      const r1 = await fetch(listUrl, { signal });
+      if (!r1.ok) return null;
+      const d1 = await r1.json();
+      const rawRoutes = d1?.response?.body?.items?.item;
+      const routeList = Array.isArray(rawRoutes) ? rawRoutes : (rawRoutes ? [rawRoutes] : []);
+      if (routeList.length === 0) return null;
+
+      // 정확히 번호가 일치하는 노선 우선 선택
+      const exactRoute = routeList.find((r) => String(r.routeno).toUpperCase() === routeNo) || routeList[0];
+      if (!exactRoute?.routeid) return null;
+
+      const stopsUrl = `https://apis.data.go.kr/1613000/BusRouteInfoInqireService/getRouteAcctoThrghSttnList?serviceKey=${encodeURIComponent(serviceKey)}&cityCode=${cityCode}&routeId=${encodeURIComponent(exactRoute.routeid)}&_type=json&numOfRows=300`;
+      const r2 = await fetch(stopsUrl, { signal });
+      if (!r2.ok) return null;
+      const d2 = await r2.json();
+      const rawStops = d2?.response?.body?.items?.item;
+      const stopsArr = Array.isArray(rawStops) ? rawStops : (rawStops ? [rawStops] : []);
+
+      allStops = stopsArr
+        .map((s) => ({
+          name: s.nodenm || '',
+          lat: Number(s.gpslati),
+          lng: Number(s.gpslong),
+          ord: Number(s.nodeord) || 0
+        }))
+        .filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lng) && s.lat > 32 && s.lat < 40)
+        .sort((a, b) => a.ord - b.ord);
+
+      if (allStops.length < 2) return null;
+      tagoRouteStopsCache.set(cacheKey, allStops);
+    } catch (err) {
+      if (err?.name === 'AbortError') throw err;
+      return null;
+    }
+  }
+
+  const fromCoords = seg.fromCoords;
+  const toCoords = seg.toCoords;
+  if (!Array.isArray(fromCoords) || !Array.isArray(toCoords)) return null;
+
+  // 왕복 노선 내에서 fromCoords -> toCoords 순방향(startIdx < endIdx)으로 가장 가까운 쌍 찾기
+  let bestStart = -1;
+  let bestEnd = -1;
+  let bestScore = Infinity;
+
+  // 출발 후보(2.5km 이내) & 도착 후보(2.5km 이내)
+  const MAX_DIST_SQ = 0.025 * 0.025; // ~2.5km
+  const startCandidates = [];
+  const endCandidates = [];
+
+  allStops.forEach((s, idx) => {
+    const dS = approxDistSq(s.lat, s.lng, fromCoords[0], fromCoords[1]);
+    const dE = approxDistSq(s.lat, s.lng, toCoords[0], toCoords[1]);
+    if (dS <= MAX_DIST_SQ) startCandidates.push({ idx, d: dS });
+    if (dE <= MAX_DIST_SQ) endCandidates.push({ idx, d: dE });
+  });
+
+  for (const sc of startCandidates) {
+    for (const ec of endCandidates) {
+      if (sc.idx < ec.idx) {
+        const score = sc.d + ec.d;
+        if (score < bestScore) {
+          bestScore = score;
+          bestStart = sc.idx;
+          bestEnd = ec.idx;
+        }
+      }
+    }
+  }
+
+  // 순방향 쌍이 없으면 역방향 허용 후 뒤집기
+  let reversed = false;
+  if (bestStart === -1 || bestEnd === -1) {
+    for (const sc of startCandidates) {
+      for (const ec of endCandidates) {
+        if (sc.idx > ec.idx) {
+          const score = sc.d + ec.d;
+          if (score < bestScore) {
+            bestScore = score;
+            bestStart = ec.idx;
+            bestEnd = sc.idx;
+            reversed = true;
+          }
+        }
+      }
+    }
+  }
+
+  if (bestStart === -1 || bestEnd === -1 || bestEnd - bestStart < 1) return null;
+
+  let sliced = allStops.slice(bestStart, bestEnd + 1);
+  if (reversed) sliced = sliced.reverse();
+
+  return sliced;
 }
 
 export function getRouteIntermediateStops(routeNo, fromStop, toStop) {

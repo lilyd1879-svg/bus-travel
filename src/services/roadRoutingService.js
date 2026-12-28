@@ -1,5 +1,5 @@
 import { BUS_STOPS } from '../data/busStops.js';
-import { getRouteIntermediateStops } from '../engine/tagoApi.js';
+import { getRouteIntermediateStops, getStoredApiKey, fetchTagoOfficialSegmentStops } from '../engine/tagoApi.js';
 import { calculateDistanceKm } from '../utils/geoUtils.js';
 
 const OSRM_BASE_URL = 'https://router.project-osrm.org/route/v1/driving';
@@ -268,31 +268,77 @@ async function requestOsrmChunk(coordsList, signal) {
 }
 
 /**
- * 전체 세그먼트 목록에 대해 실제 도로 경로 조회 (캐시 활용 + 청크 배치 요청)
- * 반환값: {
- *   segments: [{ coords: [[lat, lng], ...], source: 'osrm' | 'fallback', waypoints: [...] }],
- *   osrmCount: number,
- *   totalCount: number,
- *   error: string | null
- * }
+ * TAGO 공식 경유 정류소 목록을 OSRM 웨이포인트용(최대 maxCount개)으로 균등 샘플링
  */
-export async function fetchSegmentRoadPaths(segments, signal) {
+function buildTagoWaypoints(tagoStops, maxCount = 10) {
+  if (!Array.isArray(tagoStops) || tagoStops.length < 2) return [];
+  if (tagoStops.length <= maxCount) {
+    return tagoStops.map((s, i) => ({
+      name: s.name || `정류장 ${i + 1}`,
+      coords: [s.lat, s.lng],
+      role: i === 0 ? 'start' : (i === tagoStops.length - 1 ? 'end' : 'via')
+    }));
+  }
+
+  const picked = [];
+  const step = (tagoStops.length - 1) / (maxCount - 1);
+  for (let i = 0; i < maxCount; i += 1) {
+    const idx = i === maxCount - 1 ? tagoStops.length - 1 : Math.round(i * step);
+    const s = tagoStops[idx];
+    picked.push({
+      name: s.name || `정류장 ${idx + 1}`,
+      coords: [s.lat, s.lng],
+      role: i === 0 ? 'start' : (i === maxCount - 1 ? 'end' : 'via')
+    });
+  }
+  return picked;
+}
+
+/**
+ * 전체 세그먼트 목록에 대해 실제 도로 경로 조회 (TAGO 공식 경유정류소 연동 + 캐시 + OSRM 청크 배치 요청)
+ */
+export async function fetchSegmentRoadPaths(segments, signal, options = {}) {
   loadLocalCacheOnce();
 
   if (!Array.isArray(segments) || segments.length === 0) {
-    return { segments: [], osrmCount: 0, totalCount: 0, error: null };
+    return { segments: [], osrmCount: 0, tagoCount: 0, totalCount: 0, error: null };
+  }
+
+  // 1단계: TAGO API 키가 설정된 경우 공식 노선별 경유 정류소 좌표열을 병렬(동시 4건) 조회
+  const tagoKey = options.tagoApiKey || getStoredApiKey();
+  const tagoWaypointsPerSeg = new Array(segments.length).fill(null);
+
+  if (tagoKey) {
+    const CONCURRENCY = 4;
+    for (let i = 0; i < segments.length; i += CONCURRENCY) {
+      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+      const batch = segments.slice(i, i + CONCURRENCY);
+      const batchRes = await Promise.all(
+        batch.map((seg) => fetchTagoOfficialSegmentStops(seg, signal, tagoKey).catch(() => null))
+      );
+      batchRes.forEach((stops, offset) => {
+        if (Array.isArray(stops) && stops.length >= 2) {
+          tagoWaypointsPerSeg[i + offset] = buildTagoWaypoints(stops, 10);
+        }
+      });
+    }
   }
 
   const results = new Array(segments.length);
   const uncachedIndices = [];
+  let tagoCount = 0;
 
   segments.forEach((seg, idx) => {
-    const waypoints = buildSegmentWaypoints(seg);
+    const tagoWps = tagoWaypointsPerSeg[idx];
+    const isTagoOfficial = Boolean(tagoWps && tagoWps.length >= 2);
+    if (isTagoOfficial) tagoCount += 1;
+
+    const waypoints = isTagoOfficial ? tagoWps : buildSegmentWaypoints(seg);
     const wpCoords = waypoints.map((w) => w.coords);
     const key = coordKey(wpCoords);
 
     if (wpCoords.length < 2) {
-      results[idx] = { coords: wpCoords, source: 'fallback', waypoints };
+      results[idx] = { coords: wpCoords, source: 'fallback', waypoints, isTagoOfficial };
       return;
     }
 
@@ -300,7 +346,7 @@ export async function fetchSegmentRoadPaths(segments, signal) {
     const isWalkSeg = Boolean(seg.isWalk || seg.busType === '도보');
     const directKm = calculateDistanceKm(wpCoords[0][0], wpCoords[0][1], wpCoords[wpCoords.length - 1][0], wpCoords[wpCoords.length - 1][1]);
     if (isWalkSeg && directKm <= 1.5) {
-      results[idx] = { coords: [wpCoords[0], wpCoords[wpCoords.length - 1]], source: 'walk', waypoints };
+      results[idx] = { coords: [wpCoords[0], wpCoords[wpCoords.length - 1]], source: 'walk', waypoints, isTagoOfficial: false };
       return;
     }
 
@@ -308,16 +354,16 @@ export async function fetchSegmentRoadPaths(segments, signal) {
     const first = wpCoords[0];
     const last = wpCoords[wpCoords.length - 1];
     if (wpCoords.length === 2 && directKm < 0.05) {
-      results[idx] = { coords: wpCoords, source: isWalkSeg ? 'walk' : 'osrm', waypoints };
+      results[idx] = { coords: wpCoords, source: isWalkSeg ? 'walk' : 'osrm', waypoints, isTagoOfficial };
       return;
     }
 
     const cached = memoryCache.get(key);
     if (cached && cached.length >= 2) {
-      results[idx] = { coords: cached, source: isWalkSeg ? 'walk' : 'osrm', waypoints };
+      results[idx] = { coords: cached, source: isWalkSeg ? 'walk' : 'osrm', waypoints, isTagoOfficial };
     } else {
-      results[idx] = { coords: wpCoords, source: isWalkSeg ? 'walk' : 'fallback', waypoints };
-      uncachedIndices.push({ idx, key, wpCoords, waypoints, isWalkSeg });
+      results[idx] = { coords: wpCoords, source: isWalkSeg ? 'walk' : 'fallback', waypoints, isTagoOfficial };
+      uncachedIndices.push({ idx, key, wpCoords, waypoints, isWalkSeg, isTagoOfficial });
     }
   });
 
@@ -390,7 +436,8 @@ export async function fetchSegmentRoadPaths(segments, signal) {
             results[item.idx] = {
               coords: mergedCoords,
               source: item.isWalkSeg ? 'walk' : 'osrm',
-              waypoints: item.waypoints
+              waypoints: item.waypoints,
+              isTagoOfficial: Boolean(item.isTagoOfficial)
             };
             memoryCache.set(item.key, mergedCoords);
             cacheUpdated = true;
@@ -413,6 +460,7 @@ export async function fetchSegmentRoadPaths(segments, signal) {
   return {
     segments: results,
     osrmCount,
+    tagoCount,
     totalCount: segments.length,
     error: osrmCount < segments.length ? (lastError || '일부 구간 도로 경로를 불러오지 못했습니다.') : null
   };

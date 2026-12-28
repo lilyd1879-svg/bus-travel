@@ -281,6 +281,7 @@ export default function App() {
             onMapLocationSelect={handleMapLocationSelect}
             focusedSegmentIndex={focusedSegmentIndex}
             isFullTabMode={true}
+            isApiKeySet={isApiKeySet}
           />
         </aside>
       </main>

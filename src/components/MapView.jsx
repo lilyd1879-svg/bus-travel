@@ -35,7 +35,8 @@ export default function MapView({
   setMapPickMode,
   onMapLocationSelect,
   focusedSegmentIndex,
-  isFullTabMode
+  isFullTabMode,
+  isApiKeySet
 }) {
   const mapRef = useRef(null);
   const leafletMapRef = useRef(null);
@@ -49,6 +50,7 @@ export default function MapView({
     status: 'idle', // 'idle' | 'loading' | 'ready' | 'partial' | 'fallback'
     segments: [],
     osrmCount: 0,
+    tagoCount: 0,
     totalCount: 0,
     error: null
   });
@@ -174,6 +176,7 @@ export default function MapView({
           status,
           segments: res.segments,
           osrmCount: res.osrmCount,
+          tagoCount: res.tagoCount || 0,
           totalCount: res.totalCount,
           error: res.error
         });
@@ -200,7 +203,7 @@ export default function MapView({
     return () => {
       controller.abort();
     };
-  }, [route, reloadNonce]);
+  }, [route, reloadNonce, isApiKeySet]);
 
   const handleRetryRoadFetch = useCallback(() => {
     setReloadNonce((n) => n + 1);
@@ -263,7 +266,11 @@ export default function MapView({
       }).addTo(layerGroup);
 
       const fareLabel = isWalkSeg ? '도보 (0원)' : (seg.fare > 0 ? `${seg.fare.toLocaleString()}원` : '환승/무료');
-      const roadBadge = isWalkSeg ? '도보 이동' : (isActualRoad ? '실제 도로 경로' : '직선 참고선');
+      const roadBadge = isWalkSeg
+        ? '도보 이동'
+        : (isActualRoad
+          ? (roadSeg?.isTagoOfficial ? 'TAGO 공식 경유 · 실제 도로' : '실제 도로 경로')
+          : '직선 참고선');
       mainLine.bindTooltip(
         `<b>${seg.routeNo}</b> (${roadBadge})<br/>${seg.fromStop} → ${seg.toStop}<br/>${seg.durationMin}분 · ${seg.distanceKm}km · ${fareLabel}`,
         { sticky: true, direction: 'top', opacity: 0.95 }
@@ -476,7 +483,9 @@ export default function MapView({
           {roadPathsState.status === 'ready' && (
             <span className="road-status-text">
               <CheckCircle2 size={13} />
-              실제 도로 경로 적용됨 ({roadPathsState.osrmCount}/{roadPathsState.totalCount}구간 · 경유 정류장 반영)
+              {roadPathsState.tagoCount > 0
+                ? `TAGO 공식 경유정류소 ${roadPathsState.tagoCount}구간 연동 · 실제 도로 경로 적용 (${roadPathsState.osrmCount}/${roadPathsState.totalCount})`
+                : `실제 도로 경로 적용됨 (${roadPathsState.osrmCount}/${roadPathsState.totalCount}구간 · 경유 정류장 반영)`}
             </span>
           )}
           {(roadPathsState.status === 'partial' || roadPathsState.status === 'fallback') && (
