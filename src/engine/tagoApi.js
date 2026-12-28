@@ -89,11 +89,106 @@ export const CITY_CODES = {
   "예산": 34370,
   "태안": 34380,
   "당진": 34390,
-  // 주요 타 권역 거점
+  // 영남권 (경북 22시군 · 경남 18시군 공식 TAGO 도시코드)
+  "포항": 37010,
+  "경주": 37020,
+  "김천": 37030,
+  "안동": 37040,
+  "구미": 37050,
+  "영주": 37060,
+  "영천": 37070,
+  "상주": 37080,
+  "문경": 37090,
+  "경산": 37100,
+  "의성": 37320,
+  "청송": 37330,
+  "영양": 37340,
+  "영덕": 37350,
+  "청도": 37360,
+  "고령": 37370,
+  "성주": 37380,
+  "칠곡": 37390,
+  "예천": 37400,
+  "봉화": 37410,
+  "울진": 37420,
+  "울릉": 37430,
+  "창원": 38010,
+  "진주": 38030,
+  "통영": 38050,
+  "사천": 38060,
+  "김해": 38070,
+  "밀양": 38080,
+  "거제": 38090,
+  "양산": 38100,
+  "의령": 38310,
+  "함안": 38320,
+  "창녕": 38330,
+  "경남고성": 38340,
+  "남해": 38350,
+  "하동": 38360,
+  "산청": 38370,
+  "함양": 38380,
+  "거창": 38390,
+  "합천": 38400,
+  // 강원권 (강원특별자치도 18개 시·군 공식 TAGO/행정표준 도시코드)
   "춘천": 32010,
   "원주": 32020,
   "강릉": 32030,
-  "전주": 35010
+  "동해": 32040,
+  "태백": 32050,
+  "속초": 32060,
+  "삼척": 32070,
+  "홍천": 32310,
+  "횡성": 32020, // TAGO 공식 32020(원주시/횡성군 통합), 행정표준 32320
+  "영월": 32330,
+  "평창": 32340,
+  "정선": 32350,
+  "철원": 32360,
+  "화천": 32370,
+  "양구": 32380,
+  "인제": 32390,
+  "강원고성": 32400,
+  "양양": 32410,
+  // 호남권 (전북 14시군 · 전남 22시군 공식 TAGO/행정표준 도시코드, 광주 24는 상단 정의)
+  "전주": 35010,
+  "군산": 35020,
+  "익산": 35030,
+  "정읍": 35040,
+  "남원": 35050,
+  "김제": 35060,
+  "완주": 35010, // TAGO 공식 전주·완주 통합 35010, 행정표준 35310
+  "진안": 35320,
+  "무주": 35330,
+  "장수": 35340,
+  "임실": 35350,
+  "순창": 35360,
+  "고창": 35370,
+  "부안": 35380,
+  "목포": 36010,
+  "여수": 36020,
+  "순천": 36030,
+  "나주": 36040,
+  "광양": 36060,
+  "담양": 36310,
+  "곡성": 36320,
+  "구례": 36330,
+  "고흥": 36350,
+  "보성": 36360,
+  "화순": 36370,
+  "장흥": 36380,
+  "강진": 36390,
+  "해남": 36400,
+  "영암": 36410,
+  "무안": 36420,
+  "함평": 36430,
+  "영광": 36440,
+  "장성": 36450,
+  "완도": 36460,
+  "진도": 36470,
+  "신안": 36480,
+  // 제주권 (제주시 · 서귀포시 전역 통합 TAGO 코드 39)
+  "제주시": 39,
+  "서귀포": 39
 };
 
 /**
@@ -170,13 +265,8 @@ export function getRouteIntermediateStops(routeNo, fromStop, toStop) {
   } else if (tIdx !== -1) {
     trajectory = [fStopStr, ...rawList.slice(Math.max(0, tIdx - 2), tIdx), tStopStr];
   } else {
-    // If no direct index match, construct trajectory with middle stops from rawList
-    const filteredMiddles = rawList.filter(s => !fStopStr.includes(s) && !tStopStr.includes(s));
-    if (filteredMiddles.length > 0) {
-      trajectory = [fStopStr, filteredMiddles[0], tStopStr];
-    } else {
-      trajectory = [fStopStr, tStopStr];
-    }
+    // 출발지·도착지 어느 쪽과도 일치하지 않는 타 지역 노선 오매칭 방지
+    return [fStopStr, tStopStr];
   }
 
   // Ensure index 0 is always fromStop and last index is always toStop
@@ -187,103 +277,108 @@ export function getRouteIntermediateStops(routeNo, fromStop, toStop) {
   return Array.from(new Set(trajectory));
 }
 
+function hasExactBusNumber(text, numStr) {
+  const escaped = numStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?:^|[^\\d-])${escaped}(?:번|\\b|[^\\d-]|$)`).test(text);
+}
+
 function getRawRouteTrajectoryList(routeNo) {
   const cleanNo = routeNo || "";
 
-  if (cleanNo.includes("39번") || cleanNo.includes("3330D")) {
+  if ((cleanNo.includes("익산") && hasExactBusNumber(cleanNo, "39")) || cleanNo.includes("3330D")) {
     return ["익산역", "황등역", "함열역", "용안면", "강경버스터미널"];
   }
-  if (cleanNo.includes("130") && cleanNo.includes("천안")) {
+  if (cleanNo.includes("천안") && hasExactBusNumber(cleanNo, "130")) {
     return ["평택역 (AK플라자)", "성환버스터미널", "직산역", "천안역 동부광장", "천안종합터미널"];
   }
-  if (cleanNo.includes("202") || cleanNo.includes("2002") || cleanNo.includes("301")) {
+  if ((cleanNo.includes("대전") || cleanNo.includes("논산") || cleanNo.includes("계룡")) && (hasExactBusNumber(cleanNo, "202") || hasExactBusNumber(cleanNo, "2002") || hasExactBusNumber(cleanNo, "301"))) {
     return ["대전역 동광장", "서대전역", "계룡시청", "연무대", "강경버스터미널"];
   }
-  if (cleanNo.includes("221")) {
+  if (cleanNo.includes("세종") && hasExactBusNumber(cleanNo, "221")) {
     return ["국립세종수목원 / 세종호수공원", "세종특별자치시 한누리대로 버스정류장", "정부세종청사", "세종충남대병원", "서창리", "조치원역"];
   }
-  if (cleanNo.includes("222")) {
+  if (cleanNo.includes("세종") && hasExactBusNumber(cleanNo, "222")) {
     return ["세종고속시외버스터미널", "세종특별자치시 한누리대로 버스정류장", "세종시청", "국립세종수목원 / 세종호수공원"];
   }
-  if (cleanNo.includes("801")) {
+  if (cleanNo.includes("세종") && hasExactBusNumber(cleanNo, "801")) {
     return ["전의역", "전의면사무소", "서창리", "조치원역"];
   }
-  if (cleanNo.includes("700")) {
+  if (cleanNo.includes("천안") && hasExactBusNumber(cleanNo, "700")) {
     return ["천안역 동부광장", "천안터미널", "성거읍", "입장면", "전의역"];
   }
-  if (cleanNo.includes("900")) {
+  if ((cleanNo.includes("수원") || cleanNo.includes("경기")) && hasExactBusNumber(cleanNo, "900")) {
     return ["안양역", "명학역", "의왕시청", "지지대고개", "수원역 (AK플라자)"];
   }
-  if (cleanNo.includes("300") && (cleanNo.includes("수원") || cleanNo.includes("오산") || cleanNo.includes("경기"))) {
+  if ((cleanNo.includes("수원") || cleanNo.includes("오산") || cleanNo.includes("경기")) && hasExactBusNumber(cleanNo, "300")) {
     return ["수원역 환승센터", "세류역", "병점역", "오산역 환승센터"];
   }
-  if (cleanNo.includes("2번") || cleanNo.includes("경기 2") || cleanNo.includes("1502")) {
+  if (cleanNo.includes("경기 2") || hasExactBusNumber(cleanNo, "1502")) {
     return ["오산역 환승센터", "진위역", "송탄역", "평택역 (AK플라자)"];
   }
-  if (cleanNo.includes("607")) {
+  if (cleanNo.includes("대전") && hasExactBusNumber(cleanNo, "607")) {
     return ["대전역 동광장", "판암역", "세천삼거리", "군서면", "옥천 시내버스종점"];
   }
-  if (cleanNo.includes("705") && cleanNo.includes("옥천")) {
+  if (cleanNo.includes("옥천") && hasExactBusNumber(cleanNo, "705")) {
     return ["옥천 시내버스종점", "이원면", "하마곡 정류소"];
   }
-  if (cleanNo.includes("401") && cleanNo.includes("영동")) {
+  if (cleanNo.includes("영동") && hasExactBusNumber(cleanNo, "401")) {
     return ["하마곡 정류소", "심천역", "영동역"];
   }
-  if (cleanNo.includes("610") && cleanNo.includes("영동")) {
+  if (cleanNo.includes("영동") && hasExactBusNumber(cleanNo, "610")) {
     return ["영동역", "황간면", "추풍령 정류장"];
   }
   if (cleanNo.includes("11-6") || cleanNo.includes("추풍11-6")) {
     return ["추풍령 정류장", "광천", "봉산면", "김천역"];
   }
-  if (cleanNo.includes("353") && cleanNo.includes("충주")) {
+  if (cleanNo.includes("충주") && hasExactBusNumber(cleanNo, "353")) {
     return ["원주 귀래 외촌", "엄정면", "충주공용버스터미널"];
   }
-  if (cleanNo.includes("21-1")) {
+  if ((cleanNo.includes("동해") || cleanNo.includes("삼척")) && cleanNo.includes("21-1")) {
     return ["동해 공영버스터미널", "북평", "추암입구", "삼척 종합버스터미널"];
   }
-  if (cleanNo.includes("2000") && cleanNo.includes("부산")) {
+  if (cleanNo.includes("부산") && hasExactBusNumber(cleanNo, "2000")) {
     return ["부산 하단역 환승센터", "명지신도시", "가덕천성", "거가대교", "거제 고현버스터미널"];
   }
   if (cleanNo.includes("급행9")) {
     return ["북구 동호동", "칠곡경대병원역", "효령면", "군위버스터미널", "군위군청"];
   }
-  if (cleanNo.includes("555")) {
+  if ((cleanNo.includes("김천") || cleanNo.includes("구미")) && hasExactBusNumber(cleanNo, "555")) {
     return ["김천역", "아포읍", "구미역"];
   }
-  if (cleanNo.includes("111")) {
+  if ((cleanNo.includes("구미") || cleanNo.includes("칠곡")) && hasExactBusNumber(cleanNo, "111")) {
     return ["구미역", "사곡역", "약목면", "왜관 북부정류장"];
   }
-  if (cleanNo.includes("250")) {
+  if ((cleanNo.includes("칠곡") || cleanNo.includes("성주")) && hasExactBusNumber(cleanNo, "250")) {
     return ["왜관 북부정류장", "지천면", "대구 태전역"];
   }
-  if (cleanNo.includes("708")) {
+  if (cleanNo.includes("대구") && hasExactBusNumber(cleanNo, "708")) {
     return ["대구 태전역", "팔달시장", "대구역", "동대구역 복합환승센터"];
   }
-  if (cleanNo.includes("55")) {
+  if ((cleanNo.includes("대구") || cleanNo.includes("영천")) && hasExactBusNumber(cleanNo, "55")) {
     return ["동대구역", "하양역", "금호읍", "영천 시외버스터미널"];
   }
-  if (cleanNo.includes("753")) {
+  if (cleanNo.includes("영천") && hasExactBusNumber(cleanNo, "753")) {
     return ["영천터미널", "북안면", "경주 서면 아화"];
   }
-  if (cleanNo.includes("300") && cleanNo.includes("경주")) {
+  if (cleanNo.includes("경주") && hasExactBusNumber(cleanNo, "300")) {
     return ["경주 서면 아화", "건천읍", "경주고속버스터미널"];
   }
-  if (cleanNo.includes("500") && cleanNo.includes("경주")) {
+  if (cleanNo.includes("경주") && hasExactBusNumber(cleanNo, "500")) {
     return ["경주고속버스터미널", "내남면", "울산 언양터미널"];
   }
-  if (cleanNo.includes("1713")) {
+  if (cleanNo.includes("울산") && hasExactBusNumber(cleanNo, "1713")) {
     return ["울산 언양터미널", "웅상", "부산 노포역"];
   }
-  if (cleanNo.includes("50")) {
-    return ["부산 노포역", "범어사입구", "부산대역", "동래역", "서면역", "부산역 환승센터"];
+  if (cleanNo.includes("서울") && hasExactBusNumber(cleanNo, "150")) {
+    return ["서울역 (버스환승센터)", "숭례문", "숙대입구역", "삼각지역", "신용산역", "노량진역", "신림역", "시흥사거리", "안양역 버스정류장"];
   }
-  if (cleanNo.includes("150")) {
-    return ["서울역환승센터", "숭례문", "숙대입구역", "삼각지역", "신용산역", "노량진역", "신림역", "시흥사거리", "안양역"];
+  if (cleanNo.includes("부산") && hasExactBusNumber(cleanNo, "50")) {
+    return ["부산 노포역", "범어사입구", "부산대역", "동래역", "서면역", "부산역"];
   }
-  if (cleanNo.includes("B1") || cleanNo.includes("601")) {
+  if ((cleanNo.includes("세종") || cleanNo.includes("대전")) && (cleanNo.includes("B1") || hasExactBusNumber(cleanNo, "601"))) {
     return ["수왕리", "조치원버스터미널", "정부세종청사", "세종터미널", "반석역"];
   }
-  if (cleanNo.includes("B0")) {
+  if (cleanNo.includes("세종") && cleanNo.includes("B0")) {
     return ["세종터미널", "한솔동", "정부세종청사", "도담동", "세종시청", "세종터미널"];
   }
 

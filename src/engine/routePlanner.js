@@ -571,7 +571,7 @@ function getTransportZoneGroup(cityStr) {
     return "천안아산환승권역";
   }
 
-  // 3. 대구·경북 광역환승제 (대구·군위·경산·영천·청도·고령·성주·칠곡·왜관·김천·구미)
+  // 3. 대구·경북 광역환승제 (대구·군위·경산·영천·청도·고령·성주·칠곡·왜관·김천·구미) 및 경북 세부 광역환승권역
   if (
     c.includes("대구") || c.includes("군위") || c.includes("경산") || c.includes("영천") ||
     c.includes("청도") || c.includes("고령") || c.includes("성주") || c.includes("칠곡") ||
@@ -579,25 +579,48 @@ function getTransportZoneGroup(cityStr) {
   ) {
     return "대구경북광역권역";
   }
+  if (c.includes("안동") || c.includes("예천")) {
+    return "안동예천광역권역";
+  }
+  if (c.includes("포항") || c.includes("경주") || c.includes("영덕")) {
+    return "포항경주영덕권역";
+  }
 
-  // 4. 부산·김해·양산 광역환승권역
+  // 4. 부산·김해·양산 광역환승권역 및 창원·함안 광역환승권역
   if (c.includes("부산") || c.includes("김해") || c.includes("양산")) {
     return "부산김해양산권역";
   }
+  if (c.includes("창원") || c.includes("마산") || c.includes("진해") || c.includes("함안")) {
+    return "창원함안광역권역";
+  }
 
-  // 5. 호남 세부 광역환승권역 (전주·완주, 여수·순천·광양, 목포·무안·신안)
+  // 4-2. 강원권 실제 광역환승권역 (강릉·동해·삼척 영동남부, 속초·강원고성 영동북부, 원주·횡성)
+  if (c.includes("강릉") || c.includes("동해") || c.includes("삼척") || c.includes("옥계") || c.includes("주문진") || c.includes("정동진") || c.includes("호산")) {
+    return "영동남부광역권역";
+  }
+  if (c.includes("속초") || c.includes("간성") || c.includes("거진") || c.includes("대진") || (c.includes("고성") && !c.includes("경남"))) {
+    return "속초고성광역권역";
+  }
+  if (c.includes("원주") || c.includes("횡성") || c.includes("문막")) {
+    return "원주횡성광역권역";
+  }
+
+  // 5. 호남 세부 광역환승권역 (전주·완주, 무주·진안·장수 무진장권, 여수·순천·광양, 목포·무안·신안)
   if (c.includes("전주") || c.includes("완주") || c.includes("삼례")) {
     return "전주완주권역";
+  }
+  if (c.includes("무주") || c.includes("진안") || c.includes("장수") || c.includes("장계")) {
+    return "무진장광역환승권역";
   }
   if (c.includes("여수") || c.includes("순천") || c.includes("광양")) {
     return "여순광광역권역";
   }
-  if (c.includes("목포") || c.includes("무안") || c.includes("신안")) {
-    return "목포무안권역";
+  if (c.includes("목포") || c.includes("무안") || c.includes("신안") || c.includes("압해") || c.includes("암태") || c.includes("자은") || c.includes("안좌")) {
+    return "목포무안신안권역";
   }
 
   // 6. 제주특별자치도 전역 통합권역
-  if (c.includes("제주") || c.includes("서귀포")) {
+  if (c.includes("제주") || c.includes("서귀포") || c.includes("성산") || c.includes("중문") || c.includes("함덕") || c.includes("세화") || c.includes("표선") || c.includes("애월") || c.includes("한림") || c.includes("모슬포") || c.includes("성판악")) {
     return "제주통합권역";
   }
 
@@ -825,13 +848,14 @@ function getRealLocalBusNo(cityName, stopName, hubName) {
   if (name.includes("동해")) return "동해 21-1번 / 312번";
   if (name.includes("삼척") || name.includes("도계") || name.includes("임원")) return "삼척 21-1번 / 33번 / 240번";
   if (name.includes("태백") || name.includes("황지") || name.includes("통리")) return "태백 13-3번 / 60번 / 1-5번";
-  if (name.includes("정선") || name.includes("사북") || name.includes("고한")) return "정선 2번 / 26번 (와와버스)";
-  if (name.includes("영월")) return "영월 20번 / 30번 농어촌버스";
+  if (name.includes("정선") || name.includes("사북") || name.includes("고한")) return "정선 2번 / 21번 / 60번 (와와버스)";
+  if (name.includes("평창") || name.includes("진부") || name.includes("횡계") || name.includes("대관령") || name.includes("장평")) return "평창 240번 / 420번 / 330번 (1000원)";
+  if (name.includes("영월") || name.includes("주천")) return "영월 20번 / 50번 / 75번 농어촌버스";
   if (name.includes("홍천")) return "홍천 120번 / 155번 / 30번";
-  if (name.includes("인제") || name.includes("원통")) return "인제 30번 / 31번 / 32번";
-  if (name.includes("양구")) return "양구 50번 농어촌버스";
-  if (name.includes("철원") || name.includes("동송") || name.includes("와수리")) return "철원 12번 / 13번 / 22번";
-  if (name.includes("화천") || name.includes("사내면")) return "화천 5번 (대진교통 관내버스)";
+  if (name.includes("인제") || name.includes("원통")) return "인제 5번 / 28번 / 33번";
+  if (name.includes("양구") || name.includes("방산")) return "양구 30번 / 50번 (전면무료 농어촌버스)";
+  if (name.includes("철원") || name.includes("동송") || name.includes("와수리")) return "철원 1번 / 3번 / 12번 / 13번";
+  if (name.includes("화천") || name.includes("사내면") || name.includes("사창리")) return "화천 5번 / 50번 / 60번";
 
   // 경남 (창원, 진주, 거제, 통영, 사천, 삼천포, 김해, 양산, 밀양, 거창, 함양, 산청, 합천, 남해, 하동, 고성경남, 창녕, 의령)
   if (name.includes("창원") || name.includes("마산")) return "창원 100번 / 108번 / 114-16번";
@@ -849,17 +873,34 @@ function getRealLocalBusNo(cityName, stopName, hubName) {
   if (name.includes("남해") || name.includes("창선")) return "남해 040번 농어촌버스";
   if (name.includes("하동") || name.includes("화개")) return "하동 54번 / 18번 / 16-1번";
 
-  // 전라 (광주, 전주, 익산, 군산, 목포, 순천, 여수, 나주, 광양, 담양, 화순, 해남, 완도, 고흥, 보성, 진도, 무안, 영암, 정읍, 남원, 김제)
-  if (name.includes("광주")) return "광주 순환01번 / 좌석02번 / 송정19번";
+  // 전라 (광주, 전주, 익산, 군산, 김제, 부안, 고창, 정읍, 남원, 임실, 순창, 진안, 무주, 장수, 목포, 순천, 여수, 나주, 광양, 담양, 곡성, 구례, 화순, 장흥, 강진, 해남, 영암, 완도, 진도, 고흥, 보성, 무안, 함평, 영광, 장성, 신안)
+  if (name.includes("광주") && !name.includes("경기")) return "광주 순환01번 / 좌석02번 / 급행05번 / 송정19번";
   if (name.includes("전주")) return "전주 999번 / 119번 / 1001번";
   if (name.includes("익산")) return "익산 108번 / 104번 / 39번";
   if (name.includes("군산")) return "군산 71번 / 72번 / 20번";
+  if (name.includes("김제")) return "김제 5번 / 9번 / 20번 / 26번";
+  if (name.includes("부안") || name.includes("격포") || name.includes("줄포")) return "부안 200번 / 201번 / 500번";
+  if (name.includes("고창")) return "고창 214번 / 301번 / 302번";
+  if (name.includes("남원")) return "남원 101번 / 110번 / 210번 / 321번";
+  if (name.includes("임실") || name.includes("관촌") || name.includes("오수")) return "임실 203번 / 전주 752번";
+  if (name.includes("진안")) return "진안 72번 / 79번 / 83번";
+  if (name.includes("무주")) return "무주 1번 / 3-1번 / 4-3번";
+  if (name.includes("장수") || name.includes("장계")) return "장수 1-3번 / 2-1번 / 2-2번";
   if (name.includes("목포")) return "목포 1번 / 좌석 200번";
+  if (name.includes("신안") || name.includes("압해") || name.includes("암태") || name.includes("자은")) return "신안 1004번 / 2004번 (천사대교 공영)";
   if (name.includes("순천")) return "순천 960번 / 77번 / 88번";
   if (name.includes("여수")) return "여수 330번 / 2번 / 999번";
-  if (name.includes("해남")) return "해남 132번 / 728번 농어촌버스";
-  if (name.includes("완도")) return "완도 100번 / 120번 농어촌버스";
-  if (name.includes("고흥") || name.includes("녹동")) return "고흥 200번 / 206번 농어촌버스";
+  if (name.includes("곡성") || name.includes("옥과")) return "곡성-옥과 공영버스 (전면무료)";
+  if (name.includes("구례") || name.includes("화엄사")) return "구례 5-1번 / 8-1번 / 9-1번";
+  if (name.includes("화순")) return "화순 217번 / 218번 / 218-1번";
+  if (name.includes("장흥")) return "장흥 2-1번 / 3-6번 / 7-1번";
+  if (name.includes("강진") || name.includes("성전")) return "해남 550번 / 551번 / 강진 성전선";
+  if (name.includes("영암") || name.includes("독천")) return "영암 101번 / 130번 / 137번 (전면무료)";
+  if (name.includes("해남") || name.includes("우수영") || name.includes("땅끝")) return "해남 132번 / 313번 / 728번";
+  if (name.includes("진도") || name.includes("세방")) return "진도 40-1번 / 100-1번 / 104번 (관내 무료)";
+  if (name.includes("완도") || name.includes("신지")) return "완도 1번 / 100번 / 120번 (전면무료)";
+  if (name.includes("영광") || name.includes("법성")) return "영광 150번 / 400번 / 440번";
+  if (name.includes("고흥") || name.includes("녹동")) return "고흥 100번 / 200번 / 400번";
   if (name.includes("보성") || name.includes("벌교")) return "보성 순환01번 / 순환02번";
 
   // 대전 · 충남

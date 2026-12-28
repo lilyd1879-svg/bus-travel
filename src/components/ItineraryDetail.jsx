@@ -1,7 +1,15 @@
 import React, { useState } from 'react';
-import { Share2, Clock, MapPin, Bus, AlertCircle, ArrowRight, Eye, ShieldCheck, Zap, ListOrdered, Info, RefreshCw, CreditCard, Bookmark, Check } from 'lucide-react';
-import { getLiveArrivalStatus, getRouteIntermediateStops, getRouteBasicInfo } from '../engine/tagoApi.js';
+import {
+  Share2, Clock, Bus, Eye, ListOrdered, Info, RefreshCw,
+  CreditCard, Bookmark, Check, ChevronDown, ChevronUp, AlertTriangle
+} from 'lucide-react';
+import { getRouteIntermediateStops, getRouteBasicInfo } from '../engine/tagoApi.js';
 import { saveTripOffline } from './SavedTripsModal.jsx';
+import { getBusToneClass } from './RouteResults.jsx';
+
+function stripDecorativeEmoji(text) {
+  return (text || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').replace(/\s{2,}/g, ' ').trim();
+}
 
 export default function ItineraryDetail({
   route,
@@ -34,87 +42,69 @@ export default function ItineraryDetail({
       <div className="itinerary-header">
         <div>
           <h3 className="detail-title">
-            <Bus size={20} className="text-blue" />
+            <Bus size={17} style={{ flexShrink: 0, marginTop: '3px', color: 'var(--bus-trunk)' }} />
             <span>{route.title}</span>
           </h3>
           <p className="itinerary-subtitle">
-            총 {route.segments.length}단계 시내버스 연계 코스 | 약 {route.totalDurationText} 소요 ({route.totalDistanceKm} km)
+            총 {route.segments.length}구간 · {route.totalDurationText} · {route.totalDistanceKm} km · 예상 요금 {route.totalFareText}
           </p>
         </div>
 
-        <div className="action-button-group" style={{ display: 'flex', gap: '8px' }}>
-          <button 
-            className="icon-btn-secondary" 
+        <div className="action-button-group">
+          <button
+            type="button"
+            className={`icon-btn-secondary ${isSaved ? 'is-saved' : ''}`}
             onClick={handleSaveTrip}
-            style={{
-              background: isSaved ? '#16a34a' : 'var(--bg-subtle, #f1f5f9)',
-              color: isSaved ? '#ffffff' : 'var(--text-main)',
-              borderColor: isSaved ? '#16a34a' : 'var(--border-color)',
-              fontWeight: 600
-            }}
           >
-            {isSaved ? <Check size={15} /> : <Bookmark size={15} />}
-            <span>{isSaved ? '오프라인 저장됨!' : '오프라인 저장'}</span>
+            {isSaved ? <Check size={14} /> : <Bookmark size={14} />}
+            <span>{isSaved ? '오프라인 저장됨' : '오프라인 저장'}</span>
           </button>
 
-          <button className="icon-btn-primary" onClick={onShareRoute}>
-            <Share2 size={15} />
-            <span>일정 공유하기</span>
+          <button type="button" className="icon-btn-primary" onClick={onShareRoute}>
+            <Share2 size={14} />
+            <span>일정 공유</span>
           </button>
         </div>
       </div>
 
       {activePresetTrip && (
         <div className="highlights-box">
-          <div className="highlights-title">
-            <Zap size={15} />
-            <span>{activePresetTrip.title} - 추천 꿀팁 요약</span>
-          </div>
+          <div className="highlights-title">코스 주요 포인트</div>
           <div className="highlights-tags">
             {activePresetTrip.highlights.map((h, i) => (
-              <span key={i} className="highlight-tag">✓ {h}</span>
+              <span key={i} className="highlight-tag">· {h}</span>
             ))}
           </div>
         </div>
       )}
 
-      {/* API / Local Standard Banner */}
-      <div className="api-live-banner">
-        <ShieldCheck size={18} className="text-emerald" />
-        <div className="api-banner-content">
-          <strong>국토교통부(TAGO) 표준 규격 및 전국 지자체 시내버스 공공데이터 검증 엔진</strong>
-          <div className="api-badge-list">
-            <span className="api-pill-tag">🥇 실시간 버스도착 / 운행시간표</span>
-            <span className="api-pill-tag">🥈 노선별 경유 정류장 안내</span>
-            <span className="api-pill-tag">🥉 첫차/막차/배차간격 정밀 반영</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Compact High-Legibility Timeline */}
+      {/* Clean Transit Timeline */}
       <div className="timeline-container">
         {route.segments.map((seg, idx) => {
-          const liveInfo = getLiveArrivalStatus(seg.fromCity || seg.operatingCity, seg.fromStop, seg.routeNo);
           const basicInfo = getRouteBasicInfo(seg.routeNo);
           const intermediateStops = getRouteIntermediateStops(seg.routeNo, seg.fromStop, seg.toStop);
           const isStopsExpanded = Boolean(expandedStopsMap[idx]);
+          const toneClass = getBusToneClass(seg);
 
           const firstTime = seg.firstTime || basicInfo.firstTime;
           const lastTime = seg.lastTime || basicInfo.lastTime;
           const intervalText = seg.intervalText || basicInfo.interval;
           const operatingCompany = seg.operatingCompany || basicInfo.operatingCompany;
 
+          const cleanTransferNote = stripDecorativeEmoji(seg.transferNote || '광역 통합 환승 할인 적용');
+          const cleanTip = stripDecorativeEmoji(seg.tip);
+          const isWaitOrWarning = /대기|변경|기본요금 재차감|미연동/.test(cleanTransferNote);
+
           return (
             <div key={idx} className="timeline-step">
               <div className="timeline-left">
-                <div className="step-number-circle">{idx + 1}</div>
-                {idx < route.segments.length - 1 && <div className="timeline-line"></div>}
+                <div className={`step-number-circle ${toneClass}`}>{idx + 1}</div>
+                {idx < route.segments.length - 1 && <div className="timeline-line" />}
               </div>
 
               <div className="timeline-right">
-                {/* 3순위 API (노선 기본정보) 헤더 */}
                 <div className="step-card-header">
-                  <span className="bus-no-hero">{seg.routeNo}</span>
+                  <span className={`bus-no-hero ${toneClass}`}>{seg.routeNo}</span>
                   <span className="bus-type-badge">{seg.busType}</span>
                   <span className="city-pill">{seg.operatingCity}</span>
 
@@ -124,74 +114,79 @@ export default function ItineraryDetail({
                     onClick={() => onFocusSegmentOnMap && onFocusSegmentOnMap(idx)}
                     title="해당 구간 지도에서 보기"
                   >
-                    <Eye size={12} />
-                    <span>지도 보기</span>
+                    <Eye size={11} />
+                    <span>지도</span>
                   </button>
 
-                  <span className="fare-badge">
-                    {seg.fare > 0 ? `${seg.fare.toLocaleString()}원` : '환승 할인 (0원)'}
+                  <span className={`fare-badge ${seg.fare === 0 ? 'is-free' : ''}`}>
+                    {seg.fare > 0
+                      ? `${seg.fare.toLocaleString()}원`
+                      : (seg.isFreePolicyBus ? '전면 무료 (0원)' : '환승 무료 (0원)')}
                   </span>
                 </div>
 
-                {/* 🥉 3순위 API 시각화: 버스 노선 기본정보 (첫차/막차/배차간격/운수회사) */}
                 <div className="route-info-meta-bar">
-                  <span className="meta-info-item">
-                    <Info size={12} /> 첫차 {firstTime} | 막차 {lastTime} | 배차간격 {intervalText}
-                  </span>
-                  <span className="company-tag">{operatingCompany}</span>
+                  <span>첫차 {firstTime} · 막차 {lastTime} · 배차 {intervalText}</span>
+                  <span>{operatingCompany}</span>
                 </div>
 
                 <div className="step-location-flow">
-                  <div className="stop-block">
-                    <span className="stop-role">승차 정류장</span>
-                    <span className="stop-name-text">{seg.fromStop}</span>
+                  <div className="stop-row-line">
+                    <div className="stop-row-left">
+                      <span className="stop-role">승차</span>
+                      <span className="stop-name-text">{seg.fromStop}</span>
+                    </div>
                     <span className="time-text">{seg.depTime} 출발</span>
                   </div>
 
-                  <div className="arrow-connector">
-                    <ArrowRight size={16} />
-                    <span className="duration-pill">{seg.durationMin}분 ({seg.distanceKm}km)</span>
+                  <div className="duration-mid-row">
+                    <span>{seg.durationMin}분 이동 · {seg.distanceKm} km</span>
                   </div>
 
-                  <div className="stop-block">
-                    <span className="stop-role role-arr">하차 정류장</span>
-                    <span className="stop-name-text">{seg.toStop}</span>
+                  <div className="stop-row-line">
+                    <div className="stop-row-left">
+                      <span className="stop-role role-arr">하차</span>
+                      <span className="stop-name-text">{seg.toStop}</span>
+                    </div>
                     <span className="time-text">{seg.arrTime} 도착</span>
                   </div>
                 </div>
 
-                {/* 💳 도경계 / 시계외 광역 환승 요금 규정 정보 */}
-                <div className="transfer-fare-rule-box">
-                  <CreditCard size={13} />
-                  <span><strong>환승 요금 규정:</strong> {seg.transferNote || '광역 통합 환승 할인 적용'}</span>
+                <div className="step-meta-details">
+                  <div className={`step-meta-line ${isWaitOrWarning ? 'is-warning' : ''}`}>
+                    {isWaitOrWarning ? <AlertTriangle size={13} /> : <CreditCard size={13} />}
+                    <span>{cleanTransferNote}</span>
+                  </div>
+
+                  {Array.isArray(seg.backupLines) && seg.backupLines.length > 0 && (
+                    <div className="step-meta-line">
+                      <RefreshCw size={12} />
+                      <span>대체 노선: {seg.backupLines.join(', ')}</span>
+                    </div>
+                  )}
+
+                  {cleanTip && (
+                    <div className="step-meta-line">
+                      <Info size={12} />
+                      <span>{cleanTip}</span>
+                    </div>
+                  )}
                 </div>
 
-                {/* 🔄 버스를 놓쳤을 때 대체 가능한 버스 노선 추천 */}
-                {Array.isArray(seg.backupLines) && seg.backupLines.length > 0 && (
-                  <div className="backup-lines-box">
-                    <RefreshCw size={13} className="text-amber" />
-                    <span>
-                      <strong>버스를 놓쳤을 때 대체 노선:</strong> {seg.backupLines.join(', ')} 탑승 가능!
-                    </span>
-                  </div>
-                )}
-
-                {/* 🥈 2순위 API 시각화: 버스 노선별 경유 정류장 토글 버튼 & 목록 */}
                 <div className="intermediate-stops-section">
                   <button
                     type="button"
                     className="stops-toggle-btn"
                     onClick={() => toggleStopsExpand(idx)}
                   >
-                    <ListOrdered size={13} />
-                    <span>
-                      🥈 [경유 정류장 목록] 총 {intermediateStops.length}개 정류장 궤적 {isStopsExpanded ? '접기 ▲' : '펼쳐보기 ▼'}
-                    </span>
+                    <ListOrdered size={12} />
+                    <span>경유 정류장 {intermediateStops.length}개</span>
+                    {isStopsExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
                   </button>
 
                   {isStopsExpanded && (
                     <div className="stops-chain-box">
-                      <div className="stops-chain-title">🚏 {seg.routeNo} 전체 경유 정류장 순서 (국토교통부 DB)</div>
+                      <div className="stops-chain-title">{seg.routeNo} 경유 정류장</div>
                       <div className="stops-chain-tags">
                         {intermediateStops.map((stop, sIdx) => (
                           <React.Fragment key={sIdx}>
@@ -206,21 +201,10 @@ export default function ItineraryDetail({
                   )}
                 </div>
 
-                {/* 🥇 1순위 API 시각화: 실시간 도착 정보 */}
-                <div className={`live-arrival-badge ${liveInfo.isLateNight ? 'badge-latenight' : ''}`}>
-                  <span>{liveInfo.statusText}</span>
-                </div>
-
-                {seg.tip && (
-                  <div className="step-tip-box">
-                    <span>💡 <strong>탑승 팁:</strong> {seg.tip}</span>
-                  </div>
-                )}
-
                 {idx < route.segments.length - 1 && (
                   <div className="transfer-wait-indicator">
-                    <Clock size={13} />
-                    <span>다음 버스 환승 대기 예상시간: 약 {seg.transferWaitMin || 10}분</span>
+                    <Clock size={12} />
+                    <span>환승 대기 예상 약 {seg.transferWaitMin || 10}분</span>
                   </div>
                 )}
               </div>
@@ -230,11 +214,11 @@ export default function ItineraryDetail({
       </div>
 
       <div className="travel-tips-footer">
-        <h4>🚌 대한민국 시내버스 여행 필수 수칙</h4>
+        <h4>이용 안내</h4>
         <ul>
-          <li>전국 100% 교통카드(후불/선불) 호환이 가능합니다.</li>
-          <li>지자체 경계를 넘어갈 때 관외 할증 요금이 차감될 수 있으므로 정류장 하차 시 태그를 꼭 잊지 마세요!</li>
-          <li>막차 및 버스 배차시간 변동에 대비하여 주요 환승 거점 정류장의 실시간 버스 정보를 사전 확인하세요.</li>
+          <li>전국 호환 교통카드(선·후불) 사용 시 광역·관내 환승 할인이 적용됩니다.</li>
+          <li>시·군 경계 구간은 하차 태그 미실시 시 다음 승차에서 추가 요금이 부과될 수 있습니다.</li>
+          <li>농어촌버스 배차 시간은 변동될 수 있으므로 출발 전 지역 BIS 시간표를 함께 확인하세요.</li>
         </ul>
       </div>
     </div>
