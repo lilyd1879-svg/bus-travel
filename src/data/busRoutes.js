@@ -787,20 +787,52 @@ export const BUS_ROUTES = [
     backupLines: ["청주 502번"], transferDiscount: "CHUNGBUK_LOCAL"
   },
   { 
-    id: "R_DAEJEON_GANGGYEONG_F", routeNo: "대전 202번 / 논산 301번 / 논산 101번", busType: "시내/농어촌버스", 
-    fromStopId: "STOP_DAEJEON_01", toStopId: "STOP_CHUNGNAM_GANGGYEONG", 
-    distanceKm: 42.0, durationMin: 55, intervalMin: 20, fare: 1600, operatingCity: "대전시/충남 논산시", 
-    tip: "대전역 동광장에서 대전 202번 탑승 후 계룡/논산에서 논산 101번 환승 강경터미널 도착!",
-    firstTime: "05:30", lastTime: "22:30", intervalText: "15~25분", operatingCompany: "대전 대전운수 / 논산 덕성여객",
-    backupLines: ["계룡 2002번"], transferDiscount: "NO_DISCOUNT"
+    id: "R_DAEJEON_GYERYONG_202_F", routeNo: "대전 202번 (대전역-계룡)", busType: "간선버스", 
+    fromStopId: "STOP_DAEJEON_01", toStopId: "STOP_CHUNGNAM_GYERYONG", 
+    distanceKm: 20.5, durationMin: 38, intervalMin: 16, fare: 1500, operatingCity: "대전시/계룡시", 
+    tip: "대전역 동광장에서 서대전역·관저동 경유 계룡역·엄사네거리 직행 (논산 방면은 계룡에서 논산 303/305번 환승).",
+    firstTime: "05:30", lastTime: "22:30", intervalText: "14~20분", operatingCompany: "대전 대전운수",
+    backupLines: ["계룡 2002번"], transferDiscount: "DAEJEON_SEJONG"
   },
   { 
-    id: "R_DAEJEON_GANGGYEONG_R", routeNo: "논산 101번 / 대전 202번", busType: "시내/농어촌버스", 
-    fromStopId: "STOP_CHUNGNAM_GANGGYEONG", toStopId: "STOP_DAEJEON_01", 
-    distanceKm: 42.0, durationMin: 55, intervalMin: 20, fare: 1600, operatingCity: "충남 논산시/대전시", 
-    tip: "강경버스터미널에서 논산 101번 탑승 후 계룡 경유 대전역 동광장 환승.",
-    firstTime: "05:30", lastTime: "22:30", intervalText: "15~25분", operatingCompany: "논산 덕성여객 / 대전 대전운수",
-    backupLines: ["계룡 2002번"], transferDiscount: "NO_DISCOUNT"
+    id: "R_DAEJEON_GYERYONG_202_R", routeNo: "대전 202번 (계룡-대전역)", busType: "간선버스", 
+    fromStopId: "STOP_CHUNGNAM_GYERYONG", toStopId: "STOP_DAEJEON_01", 
+    distanceKm: 20.5, durationMin: 38, intervalMin: 16, fare: 1500, operatingCity: "계룡시/대전시", 
+    tip: "계룡역·엄사네거리에서 관저동·서대전역 경유 대전역 동광장 탑승.",
+    firstTime: "05:30", lastTime: "22:30", intervalText: "14~20분", operatingCompany: "대전 대전운수",
+    backupLines: ["계룡 2002번"], transferDiscount: "DAEJEON_SEJONG"
+  },
+  { 
+    id: "R_GYERYONG_NONSAN_303_F", routeNo: "논산 303번 / 305번 (계룡-논산)", busType: "일반시내버스", 
+    fromStopId: "STOP_CHUNGNAM_GYERYONG", toStopId: "STOP_CHUNGNAM_NONSAN", 
+    distanceKm: 19.2, durationMin: 32, intervalMin: 35, fare: 1500, operatingCity: "계룡시/논산시", 
+    tip: "계룡 엄사·계룡시청에서 연산 경유 논산역·시내버스터미널 이동 (주의: 논산 301번은 공주 경천행).",
+    firstTime: "06:10", lastTime: "21:10", intervalText: "30~45분", operatingCompany: "논산 덕성여객",
+    backupLines: ["논산 305번"], transferDiscount: "NO_DISCOUNT"
+  },
+  { 
+    id: "R_GYERYONG_NONSAN_303_R", routeNo: "논산 303번 / 305번 (논산-계룡)", busType: "일반시내버스", 
+    fromStopId: "STOP_CHUNGNAM_NONSAN", toStopId: "STOP_CHUNGNAM_GYERYONG", 
+    distanceKm: 19.2, durationMin: 32, intervalMin: 35, fare: 1500, operatingCity: "논산시/계룡시", 
+    tip: "논산역·시내버스터미널에서 연산 경유 계룡 엄사·계룡시청 방면 303/305번 탑승.",
+    firstTime: "06:10", lastTime: "21:10", intervalText: "30~45분", operatingCompany: "논산 덕성여객",
+    backupLines: ["논산 305번"], transferDiscount: "NO_DISCOUNT"
+  },
+  { 
+    id: "R_NONSAN_GANGGYEONG_101_F", routeNo: "논산 101번 (논산-강경)", busType: "일반시내버스", 
+    fromStopId: "STOP_CHUNGNAM_NONSAN", toStopId: "STOP_CHUNGNAM_GANGGYEONG", 
+    distanceKm: 10.8, durationMin: 20, intervalMin: 15, fare: 1500, operatingCity: "충남 논산시", 
+    tip: "논산역·시내버스터미널에서 강경버스터미널 직결 주력 시내버스 (강경에서 익산 39번 환승).",
+    firstTime: "06:00", lastTime: "22:20", intervalText: "12~20분", operatingCompany: "논산 덕성여객",
+    backupLines: ["논산 102번"], transferDiscount: "CHUNGNAM_LOCAL"
+  },
+  { 
+    id: "R_NONSAN_GANGGYEONG_101_R", routeNo: "논산 101번 (강경-논산)", busType: "일반시내버스", 
+    fromStopId: "STOP_CHUNGNAM_GANGGYEONG", toStopId: "STOP_CHUNGNAM_NONSAN", 
+    distanceKm: 10.8, durationMin: 20, intervalMin: 15, fare: 1500, operatingCity: "충남 논산시", 
+    tip: "강경버스터미널에서 논산역·시내버스터미널 방면 논산 101번 탑승.",
+    firstTime: "06:00", lastTime: "22:20", intervalText: "12~20분", operatingCompany: "논산 덕성여객",
+    backupLines: ["논산 102번"], transferDiscount: "CHUNGNAM_LOCAL"
   },
   { 
     id: "R_333_IKSAN_F", routeNo: "익산 39번 / 39-6번 / 3330D번", busType: "시내/지선버스", 
@@ -1451,8 +1483,8 @@ export const BUS_ROUTES = [
   { id: "R_BORYEONG_SEOCHEON_R", routeNo: "서천 501·40번 → 보령 900번(판교발) (판교 환승)", busType: "농어촌/시내버스", fromStopId: "STOP_CHUNGNAM_SEOCHEON", toStopId: "STOP_CHUNGNAM_BORYEONG", distanceKm: 34, durationMin: 68, intervalMin: 60, fare: 1600, operatingCity: "서천군/보령시", tip: "서천터미널에서 판교역·판교정류소행 501/40번 탑승 후 대천행 보령 900번(510번 귀로) 환승.", firstTime: "06:40", lastTime: "19:50", intervalText: "55~75분", operatingCompany: "서천여객 / 대천여객", backupLines: ["서천 57번", "보령 510번"], transferDiscount: "NONE" },
   { id: "R_SEOCHEON_GUNSAN_F", routeNo: "군산 71번 / 72번", busType: "도경계 시내버스", fromStopId: "STOP_CHUNGNAM_SEOCHEON", toStopId: "STOP_JEONBUK_GUNSAN", distanceKm: 19.5, durationMin: 35, intervalMin: 45, fare: 1500, operatingCity: "군산시/서천군", tip: "금강하구둑을 건너 충청남도 서천과 전라북도 군산을 직결하는 필수 도경계 시내버스!", firstTime: "06:08", lastTime: "22:15", intervalText: "40~50분", operatingCompany: "군산여객 / 우성여객", backupLines: ["군산 71번 (장항경유)"], transferDiscount: "INTEGRATED" },
   { id: "R_SEOCHEON_GUNSAN_R", routeNo: "군산 71번 / 72번", busType: "도경계 시내버스", fromStopId: "STOP_JEONBUK_GUNSAN", toStopId: "STOP_CHUNGNAM_SEOCHEON", distanceKm: 19.5, durationMin: 35, intervalMin: 45, fare: 1500, operatingCity: "군산시/서천군", tip: "군산터미널 앞에서 서천/장항 방면 71번, 72번 탑승.", firstTime: "06:08", lastTime: "22:15", intervalText: "40~50분", operatingCompany: "군산여객 / 우성여객", backupLines: ["군산 71번 (장항경유)"], transferDiscount: "INTEGRATED" },
-  { id: "R_CHEONGJU_JINCHEON_F", routeNo: "청주 711번 / 진천 711번", busType: "좌석/시내버스", fromStopId: "STOP_CHUNGBUK_05", toStopId: "STOP_CHUNGBUK_JINCHEON", distanceKm: 32, durationMin: 48, intervalMin: 20, fare: 1600, operatingCity: "청주시/진천군", tip: "청주공항/오송역 및 청주 상당로에서 오창 경유 진천터미널로 직행!", firstTime: "05:40", lastTime: "22:00", intervalText: "15~25분", operatingCompany: "청신운수 / 진천여객", backupLines: ["청주 714번"], transferDiscount: "INTEGRATED" },
-  { id: "R_CHEONGJU_JINCHEON_R", routeNo: "청주 711번 / 진천 711번", busType: "좌석/시내버스", fromStopId: "STOP_CHUNGBUK_JINCHEON", toStopId: "STOP_CHUNGBUK_05", distanceKm: 32, durationMin: 48, intervalMin: 20, fare: 1600, operatingCity: "청주시/진천군", tip: "진천터미널에서 오창/청주 방면 711번 탑승.", firstTime: "05:40", lastTime: "22:00", intervalText: "15~25분", operatingCompany: "청신운수 / 진천여객", backupLines: ["청주 714번"], transferDiscount: "INTEGRATED" },
+  { id: "R_CHEONGJU_OSONG_502_F", routeNo: "청주 502번 / 747번 (급행)", busType: "간선/급행버스", fromStopId: "STOP_CHUNGBUK_CHEONGJU_SANGDANG", toStopId: "STOP_CHUNGBUK_05", distanceKm: 18.5, durationMin: 30, intervalMin: 12, fare: 1650, operatingCity: "충북 청주시", tip: "청주 도심(상당공원·육거리)에서 가경동·오송역(청주공항 방면은 747번) 직결 (진천 711번 환승 연계).", firstTime: "05:30", lastTime: "23:10", intervalText: "10~15분", operatingCompany: "청주 청신운수 / 청주교통", backupLines: ["청주 500번"], transferDiscount: "INTEGRATED" },
+  { id: "R_CHEONGJU_OSONG_502_R", routeNo: "청주 502번 / 747번 (급행)", busType: "간선/급행버스", fromStopId: "STOP_CHUNGBUK_05", toStopId: "STOP_CHUNGBUK_CHEONGJU_SANGDANG", distanceKm: 18.5, durationMin: 30, intervalMin: 12, fare: 1650, operatingCity: "충북 청주시", tip: "오송역에서 청주 도심(상당공원·육거리) 방면 502/747번 탑승 후 진천 711번 환승.", firstTime: "05:30", lastTime: "23:10", intervalText: "10~15분", operatingCompany: "청주 청신운수 / 청주교통", backupLines: ["청주 500번"], transferDiscount: "INTEGRATED" },
   { id: "R_JINCHEON_INNO_F", routeNo: "진천 1333번 / 급행 3001번", busType: "농어촌/급행버스", fromStopId: "STOP_CHUNGBUK_JINCHEON", toStopId: "STOP_CHUNGBUK_INNO", distanceKm: 12.5, durationMin: 22, intervalMin: 25, fare: 1500, operatingCity: "진천군/음성군", tip: "진천종합터미널에서 덕산 충북혁신도시공용터미널로 이동하는 1333번 / 3001번 탑승!", firstTime: "06:10", lastTime: "21:30", intervalText: "20~35분", operatingCompany: "진천여객 / 음성교통", backupLines: ["진천 1331번"], transferDiscount: "INTEGRATED" },
   { id: "R_JINCHEON_INNO_R", routeNo: "진천 1333번 / 급행 3001번", busType: "농어촌/급행버스", fromStopId: "STOP_CHUNGBUK_INNO", toStopId: "STOP_CHUNGBUK_JINCHEON", distanceKm: 12.5, durationMin: 22, intervalMin: 25, fare: 1500, operatingCity: "음성군/진천군", tip: "충북혁신도시터미널에서 진천종합터미널 방면 1333번 / 3001번 탑승.", firstTime: "06:10", lastTime: "21:30", intervalText: "20~35분", operatingCompany: "진천여객 / 음성교통", backupLines: ["진천 1331번"], transferDiscount: "INTEGRATED" },
   { id: "R_INNO_EUMSEONG_F", routeNo: "음성 급행 3001번 / 1311번", busType: "급행/농어촌버스", fromStopId: "STOP_CHUNGBUK_INNO", toStopId: "STOP_CHUNGBUK_EUMSEONG", distanceKm: 15.5, durationMin: 26, intervalMin: 35, fare: 1500, operatingCity: "음성군", tip: "충북혁신도시공용터미널에서 맹동·금왕 경유 음성버스터미널행 3001번/1311번 환승!", firstTime: "06:20", lastTime: "21:00", intervalText: "30~45분", operatingCompany: "음성교통 / 진천여객", backupLines: ["음성 1011번"], transferDiscount: "INTEGRATED" },
@@ -1803,8 +1835,8 @@ export const BUS_ROUTES = [
   { id: "R_BS_2000_GADEOK_GEOJE_R", routeNo: "부산 2000번 (가덕도 천성-거가대교-거제 고현)", busType: "직행좌석버스 (해저터널)", fromStopId: "STOP_GYEONGNAM_GEOJE", toStopId: "STOP_BUSAN_GADEOKDO", distanceKm: 31, durationMin: 40, intervalMin: 25, fare: 4200, operatingCity: "부산 강서구/거제시", tip: "거제 고현터미널에서 거가대교 경유 가덕도 천성·부산 하단역행 2000번 탑승.", firstTime: "06:00", lastTime: "22:30", intervalText: "약 25분", operatingCompany: "동원여객 / 삼화여객·세일교통", backupLines: ["부산 2000번"], transferDiscount: "INTEGRATED" },
   { id: "R_BS_181_GIJANG_HAEUNDAE_F", routeNo: "부산 181번 / 1003번 / 139번", busType: "일반/급행시내버스", fromStopId: "STOP_BUSAN_GIJANG", toStopId: "STOP_BUSAN_HAEUNDAE", distanceKm: 13.8, durationMin: 18, intervalMin: 10, fare: 1550, operatingCity: "부산광역시 기장군/해운대구", tip: "기장군청·해동용궁사·송정에서 해운대해수욕장·센텀시티 직통!", firstTime: "05:00", lastTime: "22:30", intervalText: "8~12분", operatingCompany: "해동여객 / 부산여객", backupLines: ["부산 100번","부산 100-1번"], transferDiscount: "INTEGRATED" },
   { id: "R_BS_181_GIJANG_HAEUNDAE_R", routeNo: "부산 181번 / 1003번 / 139번", busType: "일반/급행시내버스", fromStopId: "STOP_BUSAN_HAEUNDAE", toStopId: "STOP_BUSAN_GIJANG", distanceKm: 13.8, durationMin: 18, intervalMin: 10, fare: 1550, operatingCity: "부산광역시 기장군/해운대구", tip: "해운대·센텀시티에서 해동용궁사·기장군청·기장시장 방면 181/1003/139번 탑승.", firstTime: "05:00", lastTime: "22:30", intervalText: "8~12분", operatingCompany: "해동여객 / 부산여객", backupLines: ["부산 100번","부산 100-1번"], transferDiscount: "INTEGRATED" },
-  { id: "R_BS_37_GIJANG_NOPO_F", routeNo: "부산 37번 / 1008번 (기장 정관·월내-노포역)", busType: "일반/급행시내버스", fromStopId: "STOP_BUSAN_GIJANG", toStopId: "STOP_BUSAN_01", distanceKm: 16.2, durationMin: 21, intervalMin: 15, fare: 1550, operatingCity: "부산광역시 기장군/금정구", tip: "기장 정관신도시·월내역에서 곰내터널 경유 금정구 노포역·부산대권 직결!", firstTime: "05:00", lastTime: "22:40", intervalText: "12~18분", operatingCompany: "삼신교통", backupLines: ["부산 182번(기장~정관)"], transferDiscount: "INTEGRATED" },
-  { id: "R_BS_37_GIJANG_NOPO_R", routeNo: "부산 37번 / 1008번 (기장 정관·월내-노포역)", busType: "일반/급행시내버스", fromStopId: "STOP_BUSAN_01", toStopId: "STOP_BUSAN_GIJANG", distanceKm: 16.2, durationMin: 21, intervalMin: 15, fare: 1550, operatingCity: "부산광역시 기장군/금정구", tip: "부산 노포역·금정공영차고지에서 기장 정관·월내역 방면 37/1008번 탑승.", firstTime: "05:00", lastTime: "22:40", intervalText: "12~18분", operatingCompany: "삼신교통", backupLines: ["부산 182번(기장~정관)"], transferDiscount: "INTEGRATED" },
+  { id: "R_BS_37_GIJANG_NOPO_F", routeNo: "부산 37번 (기장 정관·월내-노포역)", busType: "일반시내버스", fromStopId: "STOP_BUSAN_GIJANG", toStopId: "STOP_BUSAN_01", distanceKm: 16.2, durationMin: 28, intervalMin: 18, fare: 1550, operatingCity: "부산광역시 기장군/금정구", tip: "기장 월내·정관신도시에서 월평교차로 경유 노포역(금정공영차고지) 직결 (참고: 급행 1008번은 노포역 미경유, 동래역 직행).", firstTime: "05:00", lastTime: "22:40", intervalText: "15~22분", operatingCompany: "삼신교통", backupLines: ["부산 182번(기장~정관)"], transferDiscount: "INTEGRATED" },
+  { id: "R_BS_37_GIJANG_NOPO_R", routeNo: "부산 37번 (노포역-기장 정관·월내)", busType: "일반시내버스", fromStopId: "STOP_BUSAN_01", toStopId: "STOP_BUSAN_GIJANG", distanceKm: 16.2, durationMin: 28, intervalMin: 18, fare: 1550, operatingCity: "부산광역시 금정구/기장군", tip: "부산 노포역(금정공영차고지)에서 정관신도시·장안·월내 방면 부산 37번 탑승.", firstTime: "05:00", lastTime: "22:40", intervalText: "15~22분", operatingCompany: "삼신교통", backupLines: ["부산 182번(기장~정관)"], transferDiscount: "INTEGRATED" },
   { id: "R_US_124_SAMSAN_DAEWANGAM_F", routeNo: "울산 124번 / 1411번", busType: "일반/좌석시내버스", fromStopId: "STOP_ULSAN_SAMSAN", toStopId: "STOP_ULSAN_DAEWANGAM", distanceKm: 14, durationMin: 32, intervalMin: 12, fare: 1500, operatingCity: "울산광역시 남구/동구", tip: "2024.12 개편 반영! 삼산동(현대·롯데백화점)에서 아산로·현대중공업 경유 동구 일산해수욕장·대왕암공원 직통!", firstTime: "05:00", lastTime: "23:00", intervalText: "10~15분", operatingCompany: "학성버스 / 울산여객", backupLines: ["울산 134번"], transferDiscount: "INTEGRATED" },
   { id: "R_US_124_SAMSAN_DAEWANGAM_R", routeNo: "울산 124번 / 1411번", busType: "일반/좌석시내버스", fromStopId: "STOP_ULSAN_DAEWANGAM", toStopId: "STOP_ULSAN_SAMSAN", distanceKm: 14, durationMin: 32, intervalMin: 12, fare: 1500, operatingCity: "울산광역시 남구/동구", tip: "대왕암공원·일산해수욕장에서 삼산동·시외버스터미널 방면 124/1411번 탑승.", firstTime: "05:00", lastTime: "23:00", intervalText: "10~15분", operatingCompany: "학성버스 / 울산여객", backupLines: ["울산 134번"], transferDiscount: "INTEGRATED" },
   { id: "R_US_114_TAEHWA_DAEWANGAM_F", routeNo: "울산 114번 / 1411번", busType: "일반/좌석시내버스", fromStopId: "STOP_ULSAN_TAEHWA", toStopId: "STOP_ULSAN_DAEWANGAM", distanceKm: 18.9, durationMin: 44, intervalMin: 13, fare: 1500, operatingCity: "울산광역시 중구/동구", tip: "태화강국가정원에서 염포로·일산해수욕장 경유 동구 대왕암공원 종점 직통!", firstTime: "04:45", lastTime: "23:00", intervalText: "12~16분", operatingCompany: "울산여객 / 한성교통", backupLines: ["울산 108번"], transferDiscount: "INTEGRATED" },

@@ -291,8 +291,14 @@ function getRawRouteTrajectoryList(routeNo) {
   if (cleanNo.includes("천안") && hasExactBusNumber(cleanNo, "130")) {
     return ["평택역 (AK플라자)", "성환버스터미널", "직산역", "천안역 동부광장", "천안종합터미널"];
   }
-  if ((cleanNo.includes("대전") || cleanNo.includes("논산") || cleanNo.includes("계룡")) && (hasExactBusNumber(cleanNo, "202") || hasExactBusNumber(cleanNo, "2002") || hasExactBusNumber(cleanNo, "301"))) {
-    return ["대전역 동광장", "서대전역", "계룡시청", "연무대", "강경버스터미널"];
+  if (cleanNo.includes("대전") && hasExactBusNumber(cleanNo, "202")) {
+    return ["대전역 동광장", "서대전역", "계룡역.엄사네거리"];
+  }
+  if (cleanNo.includes("논산") && (hasExactBusNumber(cleanNo, "303") || hasExactBusNumber(cleanNo, "305"))) {
+    return ["계룡역.엄사네거리", "연산", "논산역.논산시내버스터미널"];
+  }
+  if (cleanNo.includes("논산") && hasExactBusNumber(cleanNo, "101")) {
+    return ["논산역.논산시내버스터미널", "채운면", "강경버스터미널"];
   }
   if (cleanNo.includes("세종") && hasExactBusNumber(cleanNo, "221")) {
     return ["국립세종수목원 / 세종호수공원", "세종특별자치시 한누리대로 버스정류장", "정부세종청사", "세종충남대병원", "서창리", "조치원역"];
