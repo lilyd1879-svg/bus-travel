@@ -3,7 +3,7 @@ import { getRouteIntermediateStops, getStoredApiKey, fetchTagoOfficialSegmentSto
 import { calculateDistanceKm } from '../utils/geoUtils.js';
 
 const OSRM_BASE_URL = 'https://router.project-osrm.org/route/v1/driving';
-const CACHE_STORAGE_KEY = 'KOREA_CITYBUS_ROAD_CACHE_V1';
+const CACHE_STORAGE_KEY = 'KOREA_CITYBUS_ROAD_CACHE_V2';
 const MAX_LOCAL_CACHE_ENTRIES = 120;
 const MAX_WAYPOINTS_PER_REQUEST = 25;
 
@@ -260,7 +260,7 @@ function extractLegPathsFromOsrmRoute(osrmRoute) {
  */
 async function requestOsrmChunk(coordsList, signal) {
   const coordStr = coordsList.map(([lat, lng]) => `${lng.toFixed(6)},${lat.toFixed(6)}`).join(';');
-  const url = `${OSRM_BASE_URL}/${coordStr}?overview=false&steps=true&geometries=geojson`;
+  const url = `${OSRM_BASE_URL}/${coordStr}?overview=false&steps=true&geometries=geojson&continue_straight=true`;
 
   const response = await fetch(url, { signal });
   if (!response.ok) {

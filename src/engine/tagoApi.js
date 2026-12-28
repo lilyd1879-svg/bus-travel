@@ -304,9 +304,10 @@ export async function fetchTagoOfficialSegmentStops(seg, signal, explicitKey = n
   const { cityCode, routeNo } = resolved;
   const cacheKey = `${cityCode}:${routeNo}`;
 
-  let allStops = tagoRouteStopsCache.get(cacheKey);
+  // 상행/하행 분리된 모든 routeid의 정류소 목록을 배열로 캐싱
+  let routeStopLists = tagoRouteStopsCache.get(cacheKey);
 
-  if (!allStops) {
+  if (!routeStopLists) {
     try {
       const listUrl = `https://apis.data.go.kr/1613000/BusRouteInfoInqireService/getRouteNoList?serviceKey=${encodeURIComponent(serviceKey)}&cityCode=${cityCode}&routeNo=${encodeURIComponent(routeNo)}&_type=json&numOfRows=15`;
       const r1 = await fetch(listUrl, { signal });
@@ -316,29 +317,37 @@ export async function fetchTagoOfficialSegmentStops(seg, signal, explicitKey = n
       const routeList = Array.isArray(rawRoutes) ? rawRoutes : (rawRoutes ? [rawRoutes] : []);
       if (routeList.length === 0) return null;
 
-      // 정확히 번호가 일치하는 노선 우선 선택
-      const exactRoute = routeList.find((r) => String(r.routeno).toUpperCase() === routeNo) || routeList[0];
-      if (!exactRoute?.routeid) return null;
+      // 번호가 정확히 일치하는 상행/하행 노선(최대 3개) 모두 조회
+      const exactMatches = routeList.filter((r) => String(r.routeno).toUpperCase() === routeNo);
+      const targetRoutes = (exactMatches.length > 0 ? exactMatches : routeList).slice(0, 3);
 
-      const stopsUrl = `https://apis.data.go.kr/1613000/BusRouteInfoInqireService/getRouteAcctoThrghSttnList?serviceKey=${encodeURIComponent(serviceKey)}&cityCode=${cityCode}&routeId=${encodeURIComponent(exactRoute.routeid)}&_type=json&numOfRows=300`;
-      const r2 = await fetch(stopsUrl, { signal });
-      if (!r2.ok) return null;
-      const d2 = await r2.json();
-      const rawStops = d2?.response?.body?.items?.item;
-      const stopsArr = Array.isArray(rawStops) ? rawStops : (rawStops ? [rawStops] : []);
+      const fetchedLists = await Promise.all(
+        targetRoutes.map(async (rt) => {
+          if (!rt?.routeid) return null;
+          const stopsUrl = `https://apis.data.go.kr/1613000/BusRouteInfoInqireService/getRouteAcctoThrghSttnList?serviceKey=${encodeURIComponent(serviceKey)}&cityCode=${cityCode}&routeId=${encodeURIComponent(rt.routeid)}&_type=json&numOfRows=300`;
+          const r2 = await fetch(stopsUrl, { signal });
+          if (!r2.ok) return null;
+          const d2 = await r2.json();
+          const rawStops = d2?.response?.body?.items?.item;
+          const stopsArr = Array.isArray(rawStops) ? rawStops : (rawStops ? [rawStops] : []);
 
-      allStops = stopsArr
-        .map((s) => ({
-          name: s.nodenm || '',
-          lat: Number(s.gpslati),
-          lng: Number(s.gpslong),
-          ord: Number(s.nodeord) || 0
-        }))
-        .filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lng) && s.lat > 32 && s.lat < 40)
-        .sort((a, b) => a.ord - b.ord);
+          const parsed = stopsArr
+            .map((s) => ({
+              name: s.nodenm || '',
+              lat: Number(s.gpslati),
+              lng: Number(s.gpslong),
+              ord: Number(s.nodeord) || 0
+            }))
+            .filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lng) && s.lat > 32 && s.lat < 40)
+            .sort((a, b) => a.ord - b.ord);
 
-      if (allStops.length < 2) return null;
-      tagoRouteStopsCache.set(cacheKey, allStops);
+          return parsed.length >= 2 ? parsed : null;
+        })
+      );
+
+      routeStopLists = fetchedLists.filter(Boolean);
+      if (routeStopLists.length === 0) return null;
+      tagoRouteStopsCache.set(cacheKey, routeStopLists);
     } catch (err) {
       if (err?.name === 'AbortError') throw err;
       return null;
@@ -349,60 +358,36 @@ export async function fetchTagoOfficialSegmentStops(seg, signal, explicitKey = n
   const toCoords = seg.toCoords;
   if (!Array.isArray(fromCoords) || !Array.isArray(toCoords)) return null;
 
-  // 왕복 노선 내에서 fromCoords -> toCoords 순방향(startIdx < endIdx)으로 가장 가까운 쌍 찾기
-  let bestStart = -1;
-  let bestEnd = -1;
+  // 반드시 순방향(startIdx < endIdx, 실제 진행 차로)으로 매칭되는 노선만 선택 (역순 뒤집기로 인한 반대 차로 유턴 가시 방지)
+  const MAX_DIST_SQ = 0.025 * 0.025; // ~2.5km
+  let bestSlice = null;
   let bestScore = Infinity;
 
-  // 출발 후보(2.5km 이내) & 도착 후보(2.5km 이내)
-  const MAX_DIST_SQ = 0.025 * 0.025; // ~2.5km
-  const startCandidates = [];
-  const endCandidates = [];
+  for (const allStops of routeStopLists) {
+    const startCandidates = [];
+    const endCandidates = [];
 
-  allStops.forEach((s, idx) => {
-    const dS = approxDistSq(s.lat, s.lng, fromCoords[0], fromCoords[1]);
-    const dE = approxDistSq(s.lat, s.lng, toCoords[0], toCoords[1]);
-    if (dS <= MAX_DIST_SQ) startCandidates.push({ idx, d: dS });
-    if (dE <= MAX_DIST_SQ) endCandidates.push({ idx, d: dE });
-  });
+    allStops.forEach((s, idx) => {
+      const dS = approxDistSq(s.lat, s.lng, fromCoords[0], fromCoords[1]);
+      const dE = approxDistSq(s.lat, s.lng, toCoords[0], toCoords[1]);
+      if (dS <= MAX_DIST_SQ) startCandidates.push({ idx, d: dS });
+      if (dE <= MAX_DIST_SQ) endCandidates.push({ idx, d: dE });
+    });
 
-  for (const sc of startCandidates) {
-    for (const ec of endCandidates) {
-      if (sc.idx < ec.idx) {
-        const score = sc.d + ec.d;
-        if (score < bestScore) {
-          bestScore = score;
-          bestStart = sc.idx;
-          bestEnd = ec.idx;
-        }
-      }
-    }
-  }
-
-  // 순방향 쌍이 없으면 역방향 허용 후 뒤집기
-  let reversed = false;
-  if (bestStart === -1 || bestEnd === -1) {
     for (const sc of startCandidates) {
       for (const ec of endCandidates) {
-        if (sc.idx > ec.idx) {
+        if (sc.idx < ec.idx) {
           const score = sc.d + ec.d;
           if (score < bestScore) {
             bestScore = score;
-            bestStart = ec.idx;
-            bestEnd = sc.idx;
-            reversed = true;
+            bestSlice = allStops.slice(sc.idx, ec.idx + 1);
           }
         }
       }
     }
   }
 
-  if (bestStart === -1 || bestEnd === -1 || bestEnd - bestStart < 1) return null;
-
-  let sliced = allStops.slice(bestStart, bestEnd + 1);
-  if (reversed) sliced = sliced.reverse();
-
-  return sliced;
+  return bestSlice && bestSlice.length >= 2 ? bestSlice : null;
 }
 
 export function getRouteIntermediateStops(routeNo, fromStop, toStop) {
