@@ -255,17 +255,26 @@ export function resolveTagoCityAndRouteNo(operatingCity, routeNo) {
   if (!numMatch) return null;
   const cleanRouteNo = numMatch[1].toUpperCase();
 
-  // 노선명 앞 도시 접두사 우선, 없으면 operatingCity에서 매칭
-  const searchText = `${primaryRoute} ${operatingCity || ""}`;
+  // 1순위: 노선명 자체에 명시된 도시 접두사 우선 매칭 (예: "대전 B1번 BRT" -> 대전 25)
   let matchedCityCode = null;
-
-  // 긴 도시명부터 매칭 (예: "경기광주" vs "광주", "경남고성" vs "고성")
   const sortedKeys = Object.keys(CITY_CODES).sort((a, b) => b.length - a.length);
   for (const cityKey of sortedKeys) {
-    if (cityKey === "서울") continue; // 서울은 TAGO BusRouteInfoInqireService 미지원
-    if (searchText.includes(cityKey)) {
+    if (cityKey === "서울") continue;
+    if (primaryRoute.includes(cityKey)) {
       matchedCityCode = CITY_CODES[cityKey];
       break;
+    }
+  }
+
+  // 2순위: 노선명에 도시명이 없으면 operatingCity에서 매칭
+  if (!matchedCityCode) {
+    const cityText = operatingCity || "";
+    for (const cityKey of sortedKeys) {
+      if (cityKey === "서울") continue;
+      if (cityText.includes(cityKey)) {
+        matchedCityCode = CITY_CODES[cityKey];
+        break;
+      }
     }
   }
 
@@ -562,8 +571,16 @@ function getRawRouteTrajectoryList(routeNo) {
   if (cleanNo.includes("부산") && hasExactBusNumber(cleanNo, "43")) {
     return ["부산 동래역", "교대역", "서면역", "부산역"];
   }
-  if ((cleanNo.includes("세종") || cleanNo.includes("대전")) && (cleanNo.includes("B1") || hasExactBusNumber(cleanNo, "601"))) {
-    return ["수왕리", "조치원버스터미널", "정부세종청사", "세종터미널", "반석역"];
+  if ((cleanNo.includes("세종") || cleanNo.includes("대전")) && cleanNo.includes("B1")) {
+    return [
+      "오송역", "도담동", "정부세종청사", "다정동", "한솔동",
+      "세종고속시외버스터미널 (시내버스)", "세종시청", "소담동",
+      "한국개발연구원(KDI)", "국제과학비즈니스벨트", "대덕산업단지",
+      "오정농수산시장", "한남오거리(BRT)", "대덕구청", "대전역 동광장"
+    ];
+  }
+  if ((cleanNo.includes("세종") || cleanNo.includes("대전")) && hasExactBusNumber(cleanNo, "601")) {
+    return ["조치원역", "정부세종청사", "세종고속시외버스터미널 (시내버스)"];
   }
   if (cleanNo.includes("세종") && cleanNo.includes("B0")) {
     return ["세종터미널", "한솔동", "정부세종청사", "도담동", "세종시청", "세종터미널"];

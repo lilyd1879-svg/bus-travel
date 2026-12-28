@@ -36,6 +36,14 @@ const INTERMEDIATE_STOP_COORDS = {
   '수왕리': [36.6258, 127.2951],
   '조치원버스터미널': [36.6022, 127.2989],
   '반석역': [36.3921, 127.3143],
+  '세종시청': [36.478752, 127.288994],
+  '소담동': [36.482643, 127.297516],
+  '한국개발연구원(KDI)': [36.481045, 127.30786],
+  '국제과학비즈니스벨트': [36.46709, 127.3649],
+  '대덕산업단지': [36.437763, 127.39641],
+  '오정농수산시장': [36.358673, 127.40468],
+  '한남오거리(BRT)': [36.349724, 127.4144],
+  '대덕구청': [36.346073, 127.418785],
   '서대전역': [36.3227, 127.4040],
   '계룡시청': [36.2745, 127.2487],
   '연무대': [36.1225, 127.0994],
@@ -205,9 +213,9 @@ export function buildSegmentWaypoints(seg) {
       const dFrom = calculateDistanceKm(fromCoords[0], fromCoords[1], coords[0], coords[1]);
       const dTo = calculateDistanceKm(coords[0], coords[1], toCoords[0], toCoords[1]);
 
-      // 출발/도착과 너무 가깝거나(500m 미만), 직선거리 대비 과도한 우회(1.35배+4km 초과) 제외
+      // 출발/도착과 너무 가깝거나(500m 미만), 직선거리 대비 과도한 우회(1.6배+6km 초과) 제외
       if (dFrom < 0.5 || dTo < 0.5) return;
-      if (dFrom + dTo > Math.max(directKm * 1.35 + 4, 8)) return;
+      if (dFrom + dTo > Math.max(directKm * 1.6 + 6, 8)) return;
 
       const prev = waypoints[waypoints.length - 1].coords;
       if (calculateDistanceKm(prev[0], prev[1], coords[0], coords[1]) < 0.5) return;
